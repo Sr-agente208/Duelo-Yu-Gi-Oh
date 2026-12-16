@@ -307,6 +307,32 @@ button.pile{min-height:44px}
 .ok-box.show{display:block}
 #saveDeckBtn{position:sticky;bottom:8px;z-index:3;box-shadow:0 10px 28px rgba(0,0,0,.65)}
 @media(max-width:560px){.mode-tabs{grid-template-columns:1fr}.netbar{flex-wrap:wrap}.join-row{flex-direction:column}.join-row .btn{width:100%}}
+/* ---------- tutorial ---------- */
+.tutorial-overlay{z-index:95}
+.tutorial-sheet{width:min(780px,100%);max-height:94dvh;overflow-y:auto;text-align:left;padding:20px 18px}
+.tutorial-sheet h2{text-align:center;font-size:clamp(26px,6vw,36px);margin:2px 0 4px}
+.tut-intro{text-align:center;color:var(--muted);font-weight:600;margin:0 0 14px}
+.tut-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:sticky;top:-20px;z-index:4;background:linear-gradient(180deg,#2a1254 78%,transparent);padding:14px 0 12px;margin:-6px 0 4px}
+.tut-tabs .btn{margin:0;padding:10px 6px;font-size:15.5px;line-height:1.2}
+.tut-tabs .btn.sel{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1a02;border-color:var(--gold)}
+.tut-part{display:none}
+.tut-part.show{display:block}
+.tut-part h3{font-family:"Cinzel",serif;color:var(--gold2);font-size:21px;margin:20px 0 6px}
+.tut-part h3:first-child{margin-top:6px}
+.tut-part h4{color:var(--purple2);font-size:17.5px;margin:16px 0 4px}
+.tut-part p{margin:6px 0;line-height:1.5}
+.tut-part ul,.tut-part ol{margin:6px 0 10px;padding-left:22px;line-height:1.5}
+.tut-part li{margin:5px 0}
+.tut-part strong{color:var(--gold2)}
+.tut-box{background:rgba(13,5,34,.65);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;line-height:1.5}
+.tut-box .tut-label{font-family:"Cinzel",serif;color:var(--gold);font-weight:800;letter-spacing:.05em;font-size:14px;margin-bottom:4px}
+.tut-box p{margin:4px 0}
+.tut-phases{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tut-phases span{background:#0d0522;border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:800;color:var(--purple2)}
+.tut-phases span b{color:var(--gold2)}
+.tut-code{background:#07030f;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.55;color:#d8ccff;white-space:pre}
+.tut-close{position:sticky;bottom:0;z-index:4;margin-top:18px;box-shadow:0 -8px 24px rgba(5,2,14,.55)}
+@media(max-width:560px){.tut-tabs{grid-template-columns:1fr 1fr 1fr;gap:5px}.tut-tabs .btn{font-size:13.5px;padding:9px 3px}.tutorial-sheet{padding:16px 13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -351,7 +377,7 @@ button.pile{min-height:44px}
       <button class="btn small" id="coinBtn" type="button">🪙 Moeda</button>
       <button class="btn small" id="diceBtn" type="button">🎲 Dado d6</button>
       <button class="btn small" id="soundBtn" type="button">Som: ligado</button>
-      <button class="btn small" id="rulesBtn" type="button">Como jogar</button>
+      <button class="btn small" id="rulesBtn" type="button">📖 Tutorial</button>
     </div>
   </section>
 
@@ -367,6 +393,7 @@ button.pile{min-height:44px}
     <h1>DUELO 208</h1>
     <p>Duelo de cartas em formato rápido, estilo Duel Links:<br><strong>4000 LP</strong> · mão de 4 cartas · 3 + 3 zonas · fases do turno.<br>
     Jogue <strong>com sua amiga à distância</strong> — sem conta e sem chamada — ou contra o computador.</p>
+    <button class="btn primary" id="tutorialBtn" type="button" style="font-size:18px;min-height:54px">📖 Tutorial — como joga, como usa o app e como fazer o seu</button>
 
     <div class="form">
       <label>SEU NOME<input id="nameMe" value="Você" maxlength="18"></label>
@@ -424,7 +451,7 @@ button.pile{min-height:44px}
       <button class="btn primary" id="startBtn" type="button" style="font-size:19px;min-height:56px">⚔ Começar o duelo</button>
     </section>
 
-    <button class="btn" id="howBtn">Como jogar</button>
+    <button class="btn" id="howBtn">📖 Abrir o tutorial completo</button>
     <p style="font-size:13.5px;color:var(--muted)">Cartas com dados da API pública YGOPRODeck; arte original desenhada no app, sem imagens oficiais.</p>
   </div>
 </div>
@@ -474,6 +501,190 @@ button.pile{min-height:44px}
 
 <div class="overlay" id="modalOverlay"><div class="sheet" id="modalSheet"></div></div>
 <div class="overlay inspect-overlay" id="inspectOverlay"><div class="sheet inspect-sheet" id="inspectSheet" role="dialog" aria-modal="true" aria-label="Detalhes da carta"></div></div>
+
+<div class="overlay tutorial-overlay" id="tutorialOverlay">
+  <div class="sheet tutorial-sheet" role="dialog" aria-modal="true" aria-label="Tutorial do Duelo 208">
+    <h2>📖 Tutorial</h2>
+    <p class="tut-intro">Três partes: as regras do jogo, como usar este app e como criar um app assim.</p>
+    <div class="tut-tabs" role="tablist" aria-label="Partes do tutorial">
+      <button class="btn sel" type="button" data-tut-tab="0">🂠 1 · Como joga Yu-Gi-Oh</button>
+      <button class="btn" type="button" data-tut-tab="1">📱 2 · Como usa este app</button>
+      <button class="btn" type="button" data-tut-tab="2">🛠 3 · Faça seu próprio app</button>
+    </div>
+
+    <section class="tut-part show" data-tut-part="0">
+      <h3>O objetivo</h3>
+      <p>Cada duelista começa com <strong>4000 pontos de vida (LP)</strong>. Você vence quando os LP do rival chegam a <strong>zero</strong> — ou quando o rival precisa comprar uma carta e o <strong>Deck dele acabou</strong> (isso se chama <em>deck out</em>).</p>
+      <p>Este app usa o formato rápido estilo Duel Links: <strong>mão inicial de 4 cartas</strong>, <strong>3 zonas de monstro</strong> e <strong>3 zonas de Magia/Armadilha</strong> para cada um. Quem começa o duelo <strong>não compra carta nem pode atacar no primeiro turno</strong> — é a vantagem de quem joga em segundo.</p>
+
+      <h3>As fases do turno</h3>
+      <div class="tut-phases"><span><b>1</b> Compra</span><span><b>2</b> Standby</span><span><b>3</b> Main 1</span><span><b>4</b> Battle</span><span><b>5</b> Main 2</span><span><b>6</b> End</span></div>
+      <ul>
+        <li><strong>Compra:</strong> você compra 1 carta do topo do Deck (menos no primeiríssimo turno do duelo).</li>
+        <li><strong>Standby:</strong> fase de espera — alguns efeitos acontecem aqui, como a Máquina de Reprodução de Geleia criar uma ficha.</li>
+        <li><strong>Main 1:</strong> a fase principal. É aqui que você Invoca monstros, ativa Magias e baixa Armadilhas.</li>
+        <li><strong>Battle:</strong> a fase de atacar com seus monstros.</li>
+        <li><strong>Main 2:</strong> outra fase principal depois da batalha, para Invocar ou baixar mais cartas.</li>
+        <li><strong>End:</strong> fim do turno. Passa a vez para o rival.</li>
+      </ul>
+      <p>No app você não precisa decorar: a barra no meio do campo mostra em que fase o turno está, e os botões <strong>“Fase de Batalha”</strong> e <strong>“Encerrar turno”</strong> avançam para você.</p>
+
+      <h3>Invocar monstros</h3>
+      <ul>
+        <li>Você faz <strong>1 Invocação Normal por turno</strong>. Toque numa carta da mão para ver as opções.</li>
+        <li><strong>Nível 1 a 4:</strong> entra direto, sem custo.</li>
+        <li><strong>Nível 5 e 6:</strong> pede <strong>1 tributo</strong> — você manda 1 monstro seu do campo para o Cemitério para trazer o maior.</li>
+        <li><strong>Nível 7 ou mais:</strong> pede <strong>2 tributos</strong>. O Slifer, deus egípcio, pede <strong>3</strong>.</li>
+        <li><strong>Invocação Especial</strong> é diferente: vem de efeito de carta (Navegação do Mago, Reviver Monstro, fusão…) e <strong>não gasta</strong> a sua Invocação Normal. Dá para fazer várias no mesmo turno se os efeitos permitirem.</li>
+      </ul>
+
+      <h3>Posição de Ataque e de Defesa</h3>
+      <ul>
+        <li><strong>Em pé = Ataque.</strong> O monstro pode atacar, mas se perder a batalha você leva dano.</li>
+        <li><strong>Deitado = Defesa.</strong> O monstro protege seus LP: quem ataca precisa superar a DEF dele, e você normalmente não leva dano.</li>
+        <li>Você pode <strong>baixar um monstro virado para baixo em Defesa</strong>: o rival não sabe o que é até atacar — ótimo para monstros com efeito surpresa, como o Inseto Devorador de Homens.</li>
+      </ul>
+
+      <h3>Batalha e cálculo de dano</h3>
+      <p>Na Battle Phase, toque no seu monstro em Ataque e depois no alvo. Cada monstro ataca <strong>1 vez por turno</strong>. Se o rival não tiver nenhum monstro, o ataque vai <strong>direto nos LP</strong> dele.</p>
+      <div class="tut-box">
+        <div class="tut-label">EXEMPLOS COM O MAGO NEGRO (ATK 2500)</div>
+        <p>⚔ Contra um monstro em Ataque de ATK 1900: o dele é destruído e ele leva <strong>2500 − 1900 = 600 de dano</strong>.</p>
+        <p>🛡 Contra um monstro em Defesa de DEF 2000: o dele é destruído, mas <strong>ninguém leva dano</strong> (defesa protege os LP).</p>
+        <p>🧱 Se o Mago Negro estivesse com ATK 1800 atacando uma Defesa de 2000: o defensor fica, e <strong>você</strong> leva <strong>2000 − 1800 = 200 de dano</strong>.</p>
+        <p>🤝 ATK igual contra ATK igual: os dois monstros são destruídos e ninguém leva dano.</p>
+      </div>
+
+      <h3>Magias e Armadilhas</h3>
+      <ul>
+        <li><strong>Magias</strong> (cartas verdes) geralmente são ativadas da mão na sua Main Phase: Pote da Ganância compra 2, Raigeki destrói os monstros do rival, e por aí vai.</li>
+        <li>Algumas Magias ficam no campo: <strong>Contínuas</strong> (Círculo Mágico Negro), <strong>de Equipamento</strong> (Machado do Desespero, +1000 de ATK) e <strong>Rápidas</strong>, que podem ser ativadas em momentos especiais.</li>
+        <li><strong>Armadilhas</strong> (cartas rosas) são <strong>baixadas viradas para baixo</strong> e só podem ser ativadas a partir do turno seguinte — geralmente na jogada do rival. Força do Espelho, por exemplo, destrói os monstros em Ataque de quem te atacar.</li>
+        <li>Não sabe o que uma carta faz? <strong>Toque nela</strong> — na mão, no campo, no Deck, no Cemitério ou no Extra — e o app abre a carta grande com o efeito escrito.</li>
+      </ul>
+
+      <h3>Extra Deck</h3>
+      <p>Monstros especiais ficam separados no <strong>Extra Deck</strong> (toque em EXTRA na sua barra para ver). Eles entram por Invocação Especial usando materiais:</p>
+      <ul>
+        <li><strong>Fusão:</strong> uma Magia de Fusão (Polimerização, Segredos da Magia Negra, Fusão dos Olhos Vermelhos…) junta 2 monstros, ex.: Mago Negro + Dragão Negro de Olhos Vermelhos = Dragoon.</li>
+        <li><strong>Xyz:</strong> 2 monstros do mesmo Nível em campo, ex.: Mago Negro + Mago da Ilusão Negra (os dois Nível 7) = Mago de Ébano da Ilusão.</li>
+        <li><strong>Sincro:</strong> um monstro Regulador + outro, somando os Níveis. <strong>Link:</strong> monstros em campo como material.</li>
+      </ul>
+
+      <h3>Combo para treinar (deck Mago Negro)</h3>
+      <p>Baixe a <strong>Navegação do Mago</strong> virada. No turno seguinte (ou antes da Batalha do rival), ative: ela Invoca o <strong>Mago Negro</strong> + outro Mago das Trevas de uma vez. Se o <strong>Círculo Mágico Negro</strong> estiver em campo, Invocar o Mago Negro ainda <strong>bane o monstro mais forte do rival</strong>. E a habilidade <strong>Sacar o Destino</strong> (1× por duelo) busca uma carta-chave no Deck quando você estiver travado.</p>
+    </section>
+
+    <section class="tut-part" data-tut-part="1">
+      <h3>Na tela inicial</h3>
+      <ol>
+        <li>Escolha <strong>seu nome</strong> e <strong>seu deck</strong>: o Mago Negro 208 já vem pronto, tem o Clássico padrão, ou o deck que você montar e salvar.</li>
+        <li>Escolha o modo: <strong>com sua amiga (online)</strong> ou <strong>contra o computador</strong>.</li>
+      </ol>
+
+      <h3>Duelar com sua amiga (online, sem chamada)</h3>
+      <ol>
+        <li>Um de vocês toca em <strong>“Criar sala e gerar código”</strong> e recebe um código curto, tipo <strong>1-K7P3Q</strong>.</li>
+        <li>Manda o código para a outra pessoa (WhatsApp serve). Toque em <strong>“Copiar código”</strong> para não errar as letras.</li>
+        <li>Ela abre <strong>este mesmo app</strong> no aparelho dela, escolhe o nome e o deck dela, digita o código em <strong>“Recebeu um código?”</strong> e toca em <strong>“Entrar na sala”</strong>.</li>
+        <li>Pronto: o duelo sincroniza nos dois aparelhos em tempo real. Cada uma vê o próprio campo embaixo, a <strong>mão da outra fica oculta</strong> (só aparece a quantidade) e só age quem está no turno. Quando uma Armadilha pode responder a um ataque, a decisão aparece na tela de quem está defendendo.</li>
+      </ol>
+      <p>Sem conta e sem chamada. Compartilhe o código só com quem vai duelar com você — quem tiver o código pode entrar na sala.</p>
+
+      <h3>Montar ou importar um deck</h3>
+      <p>Toque em <strong>“Montar / importar meu deck”</strong> na tela inicial. Dá para:</p>
+      <ul>
+        <li><strong>Buscar carta pelo nome</strong> na API de cartas. Nome em inglês encontra mais coisas (<em>Dark Magician</em>, <em>Blue-Eyes</em>), e as cartas do catálogo do app também aparecem em português.</li>
+        <li><strong>Colar uma lista pronta</strong>, uma carta por linha, com quantidade se quiser — por exemplo <code>3x Dark Magician</code>. Use uma linha <code>Extra:</code> para separar as cartas do Extra Deck.</li>
+        <li>Começar copiando o deck Mago Negro ou o Clássico e ajustar carta por carta.</li>
+      </ul>
+      <p>Regras do montador: deck principal de <strong>20 a 30 cartas</strong>, Extra opcional de até <strong>6</strong>, no máximo <strong>3 cópias</strong> de cada carta. Toque em <strong>“Salvar no aparelho”</strong> e o deck fica guardado para os próximos duelos, online e contra o computador.</p>
+
+      <h3>Contra o computador</h3>
+      <p>Na aba <strong>“Contra o computador”</strong>, escolha o nome do rival e a dificuldade (Fácil, Normal ou Difícil) e toque em <strong>“Começar o duelo”</strong>. Bom para treinar o deck antes de enfrentar sua amiga.</p>
+
+      <h3>Durante o duelo</h3>
+      <ul>
+        <li><strong>Toque numa carta</strong> para abrir ela grande: tipo, nível, ATK/DEF, <strong>o que ela faz</strong> e os botões de ação (Invocar, baixar, ativar, atacar…).</li>
+        <li>Os botões embaixo da mão avançam o turno: <strong>Fase de Batalha</strong>, <strong>Main 2</strong> e <strong>Encerrar turno</strong>.</li>
+        <li>Toque nos contadores da sua barra para ver seu <strong>Deck</strong>, <strong>Extra</strong> e <strong>Cemitério</strong>.</li>
+        <li>O <strong>Registro do duelo</strong> conta tudo o que aconteceu. Dá para <strong>anunciar uma jogada por texto</strong> ali — útil para combinar efeitos.</li>
+        <li>Moeda, dado e som ficam nos botões embaixo do registro. Este <strong>Tutorial</strong> também pode ser aberto no meio do duelo, sem perder nada.</li>
+      </ul>
+
+      <h3>Revanche e reconexão</h3>
+      <ul>
+        <li>Quando o duelo acaba, <strong>“Revanche com a mesma sala”</strong> começa outro duelo na hora, sem gerar código novo. Contra o computador, é <strong>“Novo duelo”</strong>.</li>
+        <li>Se a internet cair no meio, o app <strong>tenta reconectar sozinho</strong> sem perder o estado do duelo. A barra no topo mostra se está conectado, aguardando ou reconectando.</li>
+        <li>Se você fechar e reabrir o app, na tela inicial aparece <strong>“Reconectar à sala anterior”</strong> para voltar à mesma sala.</li>
+        <li>Cartas importadas com efeitos muito específicos que o app ainda não automatiza viram <strong>resolução manual</strong>: o app pergunta como resolver e registra no duelo para os dois verem.</li>
+      </ul>
+    </section>
+
+    <section class="tut-part" data-tut-part="2">
+      <h3>As peças deste app</h3>
+      <p>Este duelo inteiro é <strong>um único arquivo</strong> de página web. Dentro dele moram três linguagens:</p>
+      <ul>
+        <li><strong>HTML</strong> — a estrutura: o campo, as zonas, os botões, esta tela de tutorial.</li>
+        <li><strong>CSS</strong> — o visual: cores roxo/preto/dourado, tamanho das cartas, animações.</li>
+        <li><strong>JavaScript</strong> — as regras: fases, tributos, batalha, dano, a inteligência do rival e a conexão online.</li>
+      </ul>
+      <p>Você não precisa de programa caro para começar: um editor de texto grátis (como o VS Code) e o navegador do celular ou do computador já servem.</p>
+
+      <h3>1 · O estado do jogo</h3>
+      <p>O coração de um jogo assim é um objeto que guarda <strong>como o duelo está agora</strong>. A tela só desenha o que está nele; cada jogada muda o objeto e a tela é redesenhada. Um começo bem simples:</p>
+      <div class="tut-code">var estado = {
+  turno: 1,
+  fase: "main1",
+  vida: [4000, 4000],
+  mao: [[], []],
+  campo: [[null, null, null], [null, null, null]]
+};</div>
+      <p>Com isso você já consegue mostrar os LP, trocar de turno e colocar uma carta numa zona. O resto é ir adicionando regras uma de cada vez.</p>
+
+      <h3>2 · Dados das cartas pela API</h3>
+      <p>Em vez de digitar milhares de cartas na mão, o app busca nome, nível e ATK/DEF na <strong>API pública YGOPRODeck</strong> (db.ygoprodeck.com). No JavaScript, buscar dados de uma API é um <code>fetch</code>:</p>
+      <div class="tut-code">fetch("https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=Dark%20Magician")
+  .then(function (resposta) { return resposta.json(); })
+  .then(function (dados) {
+    console.log(dados.data[0].name, dados.data[0].atk);
+  });</div>
+      <p>A arte das cartas aqui é <strong>desenhada no próprio app</strong> (cores, símbolos e ícones) — assim você cria o visual do seu jeito, sem copiar imagens oficiais de ninguém.</p>
+
+      <h3>3 · Online sem servidor próprio</h3>
+      <p>Para dois celulares duelarem, eles precisam trocar mensagens em tempo real. Este app usa <strong>MQTT</strong>: um canal de mensagens onde cada sala é um “tópico” com o nome do código. Quando você faz uma jogada, o app publica uma mensagenzinha em JSON; o aparelho da sua amiga recebe e atualiza o campo dela.</p>
+      <div class="tut-code">// ideia geral: o código da sala vira o canal
+canal = "meu-duelo/sala/" + codigoDaSala;
+publicar(canal, JSON.stringify({ jogada: "invocar", carta: "Mago Negro" }));</div>
+      <p>Existem servidores públicos gratuitos de MQTT (chamados <em>brokers</em>), então dá para ter online <strong>sem pagar servidor e sem criar contas</strong> — é assim que este app funciona.</p>
+
+      <h3>4 · Publicar grátis no GitHub Pages</h3>
+      <ol>
+        <li>Crie uma conta no <strong>GitHub</strong> e um repositório novo (público).</li>
+        <li>Envie seu arquivo com o nome <strong>index.html</strong>.</li>
+        <li>Em <strong>Settings → Pages</strong>, ative a publicação a partir da branch principal.</li>
+        <li>Em alguns minutos seu app ganha um link público, tipo <code>seu-usuario.github.io/meu-jogo</code>, para mandar para quem quiser jogar.</li>
+      </ol>
+
+      <h3>Roteiro para começar o seu</h3>
+      <ol>
+        <li><strong>Contador de LP:</strong> dois números 4000 com botões de +100/−100. Já é um app útil de duelo!</li>
+        <li><strong>Campo e mão:</strong> desenhe 3 zonas e mostre 4 cartas de um baralho embaralhado.</li>
+        <li><strong>Fases e turnos:</strong> botão de encerrar turno trocando o jogador e comprando carta.</li>
+        <li><strong>Batalha:</strong> tocar no seu monstro e no alvo, comparar ATK/DEF e aplicar o dano.</li>
+        <li><strong>Rival do computador:</strong> comece burro de propósito — ele Invoca o monstro mais forte e ataca. Depois melhore.</li>
+        <li><strong>Montador de deck:</strong> busque cartas na API YGOPRODeck e salve a lista no aparelho.</li>
+        <li><strong>Online e publicação:</strong> sala com código via MQTT e link no GitHub Pages para jogar com sua amiga.</li>
+      </ol>
+      <div class="tut-box">
+        <div class="tut-label">DICA DE OURO</div>
+        <p>Faça <strong>uma peça de cada vez</strong> e teste no celular a cada passo. Um contador de LP funcionando vale mais que um plano gigante parado. Quando travar, peça ajuda mostrando o erro — é assim que todo programador aprende. 💜</p>
+      </div>
+    </section>
+
+    <button class="btn primary tut-close" id="tutorialCloseBtn" type="button" style="font-size:18px;min-height:54px">Fechar tutorial e duelar ⚔</button>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -2425,26 +2636,20 @@ function showExtra(owner){
       }).join(""):"")
     +'<button class="btn" data-modal="close">Fechar</button>');
 }
-function showRules(){
-  showModal('<h2>Como jogar</h2><ul class="rules">'
-    +'<li><strong>Objetivo:</strong> zerar os 4000 LP do rival (ou fazer o Deck dele acabar).</li>'
-    +'<li><strong>Formato rápido:</strong> mão de 4 cartas, 3 zonas de monstro e 3 de Magia/Armadilha. Quem começa não compra nem ataca no 1º turno.</li>'
-    +'<li><strong>Fases:</strong> Compra → Standby → Main 1 → Battle → Main 2 → End. Use os botões para avançar.</li>'
-    +'<li><strong>Ver o efeito:</strong> toque (ou segure) em qualquer carta — na mão, no campo, no Deck, no Cemitério ou no Extra — para abrir a carta grande com tipo, nível, ATK/DEF, o que ela faz e as ações disponíveis.</li>'
-    +'<li><strong>Invocar:</strong> 1 Invocação Normal por turno. Nível 5–6 pede 1 tributo; nível 7+ pede 2 (o app tributa seus monstros mais fracos e avisa antes).</li>'
-    +'<li><strong>Atacar:</strong> na Battle Phase, toque no seu monstro em Ataque e depois no alvo. Sem monstros do rival = ataque direto nos LP.</li>'
-    +'<li><strong>Batalha:</strong> ATK maior destrói o menor e a diferença vira dano. Contra Defesa, só destrói se ATK &gt; DEF; se ATK &lt; DEF, você leva a diferença.</li>'
-    +'<li><strong>Armadilhas:</strong> baixe viradas para baixo; elas ativam na jogada do rival (não no turno em que foram baixadas). Jinzo em campo bloqueia Armadilhas.</li>'
-    +'<li><strong>Seu deck:</strong> Mago Negro do Duel Links — 30 cartas + 6 no Extra. Toque em EXTRA na sua barra para ver as fusões/Xyz.</li>'
-    +'<li><strong>Habilidade:</strong> Sacar o Destino: Magia Negra, 1× por duelo na sua Main Phase: pegue Mago Negro, Círculo, Navegação ou Pequena Maga Negra do Deck.</li>'
-    +'<li><strong>Combo clássico:</strong> baixe a Navegação do Mago, ative no turno seguinte (ou antes da Batalha do rival) para trazer Mago Negro + Pequena Maga; com o Círculo em campo, Invocar o Mago Negro bane o monstro mais forte do rival.</li>'
-    +'<li><strong>Fusões:</strong> Segredos da Magia Negra / Fusão Magicalizada / Fusão dos Olhos Vermelhos fundem Mago Negro + parceiro. O Mago de Ébano (Xyz) pede 2 Magos de Nível 7 em campo. Slifer pede 3 tributos e seu ATK é 1000 × cartas na mão.</li>'
-    +'<li><strong>Com sua amiga (online):</strong> um cria a sala e manda o código; a outra abre este mesmo app, escolhe o deck dela e entra com o código. Sem conta e sem chamada — cada uma vê o próprio campo embaixo, a mão da outra fica oculta (só a quantidade) e só age quem está no turno. Armadilhas pedem a decisão da defensora na tela dela.</li>'
-    +'<li><strong>Deck próprio:</strong> no montador dá pra buscar cartas pelo nome na API, colar uma lista (uma por linha, com quantidades tipo 3x) e salvar no aparelho. Deck principal de 20 a 30 cartas, Extra opcional até 6. Vale online e contra o computador.</li>'
-    +'<li><strong>Cartas importadas:</strong> entram com nome, nível e ATK/DEF oficiais e arte do app. Efeitos muito específicos que o app ainda não automatiza viram <strong>resolução manual</strong> anunciada no registro, pra vocês resolverem combinando.</li>'
-    +'<li><strong>Conexão:</strong> se cair no meio do duelo, o app tenta reconectar sozinho sem perder o estado. A barra no topo mostra se está conectado, aguardando ou reconectando.</li>'
-    +'</ul><button class="btn primary" data-modal="close">Entendi, bora duelar</button>');
+function showTutorial(tab){
+  var idx=(tab===1||tab===2)?tab:0;
+  document.querySelectorAll("[data-tut-tab]").forEach(function(b){
+    b.classList.toggle("sel",Number(b.dataset.tutTab)===idx);
+  });
+  document.querySelectorAll("[data-tut-part]").forEach(function(sec){
+    sec.classList.toggle("show",Number(sec.dataset.tutPart)===idx);
+  });
+  $("tutorialOverlay").classList.add("show");
+  var sheet=document.querySelector(".tutorial-sheet");
+  if(sheet)sheet.scrollTop=0;
 }
+function hideTutorial(){$("tutorialOverlay").classList.remove("show")}
+function showRules(){showTutorial(0)}
 
 /* ============ decks: presets, salvo e montador ============ */
 var EN_MAP={}, PT_MAP={};
@@ -3298,7 +3503,15 @@ function initOnlineUI(){
 
 /* ============ botões fixos ============ */
 $("startBtn").addEventListener("click",startDuel);
-$("howBtn").addEventListener("click",showRules);
+$("howBtn").addEventListener("click",function(){showTutorial(0)});
+$("tutorialBtn").addEventListener("click",function(){showTutorial(0)});
+$("tutorialCloseBtn").addEventListener("click",hideTutorial);
+document.querySelectorAll("[data-tut-tab]").forEach(function(b){
+  b.addEventListener("click",function(){showTutorial(Number(b.dataset.tutTab))});
+});
+$("tutorialOverlay").addEventListener("click",function(ev){
+  if(ev.target===$("tutorialOverlay"))hideTutorial();
+});
 $("deckBtn").addEventListener("click",function(){showModal(deckListHTML())});
 $("rulesBtn").addEventListener("click",showRules);
 $("coinBtn").addEventListener("click",function(){
