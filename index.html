@@ -1,0 +1,3164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Duelo Yu-Gi-Oh — 208</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
+<style>
+:root{
+  --bg:#07030f; --bg2:#120726; --panel:#1a0b33; --panel2:#241047;
+  --purple:#8b5cf6; --purple2:#c4b5fd; --gold:#e8c15a; --gold2:#f6e2a1;
+  --ink:#f4efff; --muted:#b9a8d9; --red:#fb7185; --green:#4ade80; --cyan:#67e8f9;
+  --line:rgba(196,181,253,.28);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(900px 500px at 50% -10%, rgba(139,92,246,.35), transparent 60%),
+    radial-gradient(700px 420px at 90% 110%, rgba(232,193,90,.12), transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 55%);
+  color:var(--ink); font-family:"Rajdhani",system-ui,sans-serif; font-size:17px;
+  min-height:100dvh;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:10px 10px 26px}
+
+/* ---------- barras de jogador ---------- */
+.duelist{
+  display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,rgba(36,16,71,.92),rgba(18,7,38,.92));
+  border:1px solid var(--line);border-radius:14px;padding:8px 12px;position:relative;overflow:hidden;
+}
+.duelist.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 22px rgba(232,193,90,.25)}
+.avatar{
+  width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;font-size:24px;
+  background:radial-gradient(circle at 35% 30%,#a78bfa,#4c1d95 70%);border:2px solid var(--gold);color:#fff;
+}
+.avatar.rival{background:radial-gradient(circle at 35% 30%,#f6e2a1,#92400e 75%)}
+.who{flex:1;min-width:0}
+.who .name{font-family:"Cinzel",serif;font-weight:800;font-size:19px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .sub{color:var(--muted);font-size:14px;font-weight:600;line-height:1.1}
+.lpbox{text-align:right}
+.lp{font-family:"Cinzel",serif;font-weight:800;font-size:30px;line-height:1;color:var(--gold2);font-variant-numeric:tabular-nums}
+.lp small{font-size:13px;color:var(--muted);letter-spacing:.12em}
+.lpbar{width:132px;height:8px;background:#2a1650;border-radius:99px;margin-top:5px;overflow:hidden;border:1px solid var(--line)}
+.lpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--purple),var(--gold));transition:width .6s ease}
+.lpbar.low i{background:linear-gradient(90deg,#e11d48,var(--red))}
+.piles{display:flex;gap:6px}
+.pile{background:#150832;border:1px solid var(--line);border-radius:10px;padding:4px 8px;text-align:center;min-width:52px}
+.pile b{display:block;font-size:17px;line-height:1.05}
+.pile span{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:700}
+button.pile{min-height:44px}
+@media(max-width:560px){.piles{display:none}.lp{font-size:26px}.lpbar{width:104px}}
+
+/* ---------- campo ---------- */
+.field{
+  margin-top:10px;border:1px solid var(--line);border-radius:18px;padding:12px 8px 10px;position:relative;
+  background:
+    radial-gradient(600px 300px at 50% 50%,rgba(139,92,246,.20),transparent 65%),
+    linear-gradient(180deg,rgba(26,11,51,.75),rgba(10,4,24,.85));
+}
+.zone-row{display:flex;justify-content:center;gap:10px}
+.zone-row + .zone-row{margin-top:8px}
+.zone{
+  width:min(27vw,118px);aspect-ratio:59/86;border-radius:10px;border:1.5px dashed rgba(196,181,253,.35);
+  display:grid;place-items:center;color:rgba(196,181,253,.5);font-size:12px;font-weight:700;letter-spacing:.06em;
+  background:rgba(18,7,38,.45);text-align:center;padding:4px;
+}
+.zone.small{aspect-ratio:59/62;width:min(23vw,96px)}
+.zone.targetable{border-color:var(--gold);color:var(--gold2);box-shadow:0 0 14px rgba(232,193,90,.45);cursor:pointer}
+.center-bar{
+  display:flex;align-items:center;gap:8px;margin:12px 2px;padding:8px 10px;border-radius:12px;
+  background:linear-gradient(90deg,rgba(76,29,149,.55),rgba(18,7,38,.8),rgba(76,29,149,.55));
+  border:1px solid var(--line);
+}
+.turn-badge{font-family:"Cinzel",serif;font-weight:800;color:var(--gold2);white-space:nowrap;font-size:16px}
+.phases{display:flex;gap:4px;flex:1;flex-wrap:wrap;justify-content:center}
+.phase{font-size:12.5px;font-weight:700;letter-spacing:.04em;padding:4px 8px;border-radius:99px;color:var(--muted);border:1px solid transparent}
+.phase.on{color:#1a0b33;background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:var(--gold)}
+.timer{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;white-space:nowrap}
+@media(max-width:560px){.phase{font-size:10.5px;padding:3px 5px}.turn-badge{font-size:13px}.timer{display:none}.center-bar{gap:5px;padding:8px 6px}.phases{gap:2px}}
+
+/* ---------- cartas ---------- */
+.card{
+  width:min(27vw,118px);aspect-ratio:59/86;border-radius:10px;border:2px solid #3b2a12;position:relative;
+  padding:5px 6px;display:flex;flex-direction:column;gap:3px;text-align:left;color:#1c1206;
+  background:linear-gradient(165deg,#e8b06a,#b97e35 55%,#8a5a22);
+  box-shadow:0 6px 16px rgba(0,0,0,.5);transition:transform .18s ease,box-shadow .18s ease;
+  overflow:hidden;
+}
+.card.effect{background:linear-gradient(165deg,#f0a35e,#c46a24 55%,#8a4515)}
+.card.spell{background:linear-gradient(165deg,#3ec6b8,#147d78 55%,#0a4f52);color:#eafffb;border-color:#063a3d}
+.card.trap{background:linear-gradient(165deg,#e06bb0,#a02a72 55%,#671545);color:#fff0f8;border-color:#4a0e33}
+.card.fusion{background:linear-gradient(165deg,#c084fc,#7e22ce 55%,#4a044e);color:#fdf4ff;border-color:#2e1065}
+.card.xyz{background:linear-gradient(165deg,#3f3f46,#18181b 60%,#000);color:#fafafa;border-color:var(--gold)}
+.card.synchro{background:linear-gradient(165deg,#f8fafc,#cbd5e1 55%,#94a3b8);color:#0f172a;border-color:#475569}
+.card.link{background:linear-gradient(165deg,#1d4ed8,#172554 60%,#020617);color:#eff6ff;border-color:#60a5fa}
+.card.divine{background:linear-gradient(165deg,#fde68a,#d97706 55%,#92400e);color:#451a03;border-color:#78350f}
+.deck-list{text-align:left;max-height:52vh;overflow-y:auto;display:grid;gap:5px;margin-top:10px}
+.deck-list div{background:rgba(139,92,246,.14);border-radius:9px;padding:7px 11px;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.deck-list div b{color:var(--gold2)}
+.deck-list h3{font-family:"Cinzel",serif;color:var(--gold2);margin:10px 0 2px;font-size:16px}
+.card .cname{font-weight:700;font-size:12.5px;line-height:1.08;min-height:27px}
+.card .stars{font-size:9.5px;letter-spacing:.5px;color:#7c2d12;line-height:1;white-space:nowrap;overflow:hidden}
+.card.spell .stars,.card.trap .stars{color:rgba(255,255,255,.85)}
+.card .art{
+  flex:1;border-radius:6px;border:1px solid rgba(0,0,0,.45);display:grid;place-items:center;position:relative;overflow:hidden;
+  font-size:40px;color:rgba(255,255,255,.94);text-shadow:0 3px 10px rgba(0,0,0,.55);
+}
+.card .art::after{content:"";position:absolute;inset:0;background:
+  repeating-linear-gradient(115deg,transparent 0 10px,rgba(255,255,255,.07) 10px 11px),
+  radial-gradient(circle at 50% 120%,rgba(255,255,255,.28),transparent 55%)}
+.art-fire{background:linear-gradient(160deg,#7f1d1d,#ea580c 60%,#fbbf24)}
+.art-dark{background:linear-gradient(160deg,#17082e,#5b21b6 60%,#a855f7)}
+.art-light{background:linear-gradient(160deg,#713f12,#eab308 55%,#fef9c3)}
+.art-water{background:linear-gradient(160deg,#082f49,#0369a1 60%,#38bdf8)}
+.art-earth{background:linear-gradient(160deg,#1a2e05,#4d7c0f 60%,#a3e635)}
+.art-wind{background:linear-gradient(160deg,#042f2e,#0f766e 60%,#5eead4)}
+.art-divine{background:linear-gradient(160deg,#78350f,#d97706 55%,#fef3c7)}
+.art-spell{background:linear-gradient(160deg,#042f2e,#0d9488 60%,#99f6e4)}
+.art-trap{background:linear-gradient(160deg,#3b0764,#a21caf 60%,#f0abfc)}
+.card .cstats{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-weight:700;font-size:13px;line-height:1.15;font-variant-numeric:tabular-nums;background:rgba(255,248,230,.55);border-radius:5px;padding:2px 4px}
+.card .cstats .lab{font-size:8.5px;letter-spacing:.14em;opacity:.72}
+.card.spell .cstats,.card.trap .cstats{background:rgba(0,0,0,.28);font-size:10px;letter-spacing:0}
+.card.spell .cstats span,.card.trap .cstats span{grid-column:1/-1;white-space:nowrap;overflow:hidden}
+.card .boost{color:#15803d}
+.card.defense{transform:rotate(90deg) scale(.94)}
+.card.facedown{
+  background:
+    radial-gradient(circle at 50% 42%,rgba(232,193,90,.9) 0 7px,transparent 8px),
+    radial-gradient(circle at 50% 42%,transparent 0 16px,rgba(232,193,90,.75) 17px 19px,transparent 20px),
+    repeating-linear-gradient(45deg,#2a0a4a 0 8px,#1a0633 8px 16px);
+  border-color:var(--gold);color:transparent;
+}
+.card.facedown>*{visibility:hidden}
+.card.selected{box-shadow:0 0 0 3px var(--gold),0 10px 24px rgba(0,0,0,.6);transform:translateY(-6px)}
+.card.defense.selected{transform:rotate(90deg) scale(.94) translateX(-6px)}
+.card.targetable{box-shadow:0 0 0 3px var(--red),0 0 20px rgba(251,113,133,.7);cursor:pointer;animation:pulse 1s infinite alternate}
+.card.attacker{box-shadow:0 0 0 3px var(--cyan),0 0 20px rgba(103,232,249,.8)}
+.card.spent{filter:grayscale(.55) brightness(.75)}
+@keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.25)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.card.summoned{animation:pop .45s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.card.hit{animation:shake .4s ease}
+.zone .card{width:100%}
+.zone.small .card{aspect-ratio:59/62}
+.zone.small .card .cname{min-height:0;font-size:11px}
+.zone.small .card .art{font-size:26px}
+.zone.small .card .stars{display:none}
+
+/* ---------- mão ---------- */
+.hand-title{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 6px}
+.hand-title h2{font-family:"Cinzel",serif;font-size:17px;margin:0;letter-spacing:.05em;color:var(--gold2)}
+.hand-title span{color:var(--muted);font-weight:600;font-size:14px}
+.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hand .card{width:min(21.5vw,104px)}
+.hand .card .cname{font-size:10.5px;min-height:23px;overflow-wrap:normal;word-break:normal}
+.hand .card .art{font-size:32px}
+.hand .card .cstats{font-size:11.5px;padding:2px 2px}
+.zone .card .cstats{font-size:12px}
+.hand-empty{color:var(--muted);font-weight:600;padding:14px}
+
+/* ---------- detalhe / ações ---------- */
+.detail{
+  margin-top:12px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--gold);
+  border-radius:16px;padding:14px;display:none;
+}
+.detail.show{display:block}
+.detail h3{font-family:"Cinzel",serif;margin:0 0 2px;font-size:21px;color:var(--gold2)}
+.detail .meta{color:var(--purple2);font-weight:700;font-size:14.5px}
+.detail p{margin:8px 0;color:#e9e2ff;line-height:1.4}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{
+  border:1px solid var(--line);background:#2a1650;color:var(--ink);border-radius:12px;
+  padding:10px 16px;font-weight:700;font-size:16px;min-height:48px;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1a02;border-color:var(--gold)}
+.btn.danger{background:linear-gradient(180deg,#be123c,#881337);border-color:#fb7185;color:#fff}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.small{min-height:44px;padding:7px 12px;font-size:15px}
+.control-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.control-row .btn{flex:1;min-width:140px}
+
+/* ---------- registro ---------- */
+.logbox{margin-top:16px;background:rgba(18,7,38,.8);border:1px solid var(--line);border-radius:16px;padding:12px}
+.logbox h2{font-family:"Cinzel",serif;font-size:16px;margin:0 0 8px;color:var(--gold2);letter-spacing:.05em}
+.log{max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding-right:4px}
+.log div{background:rgba(139,92,246,.12);border-radius:9px;padding:6px 10px;line-height:1.3;font-size:15.5px}
+.log div.me{background:rgba(232,193,90,.14)}
+.log div.sys{background:transparent;color:var(--muted);font-weight:600;text-align:center}
+.announce{display:flex;gap:8px;margin-top:10px}
+.announce input{flex:1;min-width:0;background:#0d0522;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px}
+.tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tools .btn{flex:1;min-width:110px}
+.source{color:var(--muted);font-size:13.5px;line-height:1.45;margin:16px 4px 0;text-align:center}
+
+/* ---------- banner / modal / overlays ---------- */
+.banner{
+  position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.9);z-index:60;pointer-events:none;
+  background:linear-gradient(180deg,rgba(36,16,71,.97),rgba(18,7,38,.97));border:2px solid var(--gold);
+  border-radius:18px;padding:18px 26px;text-align:center;opacity:0;transition:all .22s ease;max-width:88vw;
+  box-shadow:0 18px 50px rgba(0,0,0,.7);
+}
+.banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.banner .big{font-family:"Cinzel",serif;font-weight:800;font-size:clamp(24px,6vw,38px);color:var(--gold2);letter-spacing:.04em}
+.banner .small{color:var(--purple2);font-weight:700;margin-top:4px}
+.overlay{
+  position:fixed;inset:0;z-index:70;background:rgba(5,2,14,.86);display:none;place-items:center;padding:16px;
+  padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));overflow-y:auto;
+}
+.overlay.show{display:grid}
+.sheet{
+  width:min(560px,100%);background:linear-gradient(180deg,#2a1254,#150832);border:1.5px solid var(--gold);
+  border-radius:22px;padding:24px 20px;box-shadow:0 24px 60px rgba(0,0,0,.75);text-align:center;margin:auto;
+}
+.sheet .eye{font-size:44px;color:var(--gold);line-height:1}
+.sheet h1{font-family:"Cinzel",serif;font-size:clamp(30px,8vw,44px);margin:6px 0 2px;color:var(--gold2);letter-spacing:.05em}
+.sheet h2{font-family:"Cinzel",serif;color:var(--gold2);margin:4px 0 10px}
+.sheet p{color:#e9e2ff;line-height:1.45;margin:8px 0}
+.sheet .form{display:grid;gap:10px;margin:16px 0;text-align:left}
+.sheet label{font-weight:700;color:var(--purple2);font-size:14px;letter-spacing:.05em}
+.sheet input,.sheet select{
+  width:100%;background:#0d0522;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:50px;margin-top:4px;
+}
+.sheet .btn{width:100%;margin-top:8px}
+.rules{text-align:left;color:#e9e2ff;line-height:1.5;padding-left:20px;margin:10px 0}
+.rules li{margin:6px 0}
+.choice-list{display:grid;gap:8px;margin-top:14px}
+.gy-list{text-align:left;max-height:46vh;overflow-y:auto;display:grid;gap:6px;margin-top:10px}
+.gy-list div{background:rgba(139,92,246,.14);border-radius:9px;padding:8px 11px;font-weight:600}
+/* ---------- online / montador de deck ---------- */
+.netbar{display:none;align-items:center;gap:9px;background:linear-gradient(90deg,rgba(20,83,45,.55),rgba(18,7,38,.92));border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;font-weight:700}
+.netbar.show{display:flex}
+.netbar .dot{width:12px;height:12px;border-radius:50%;background:#facc15;flex:0 0 12px;box-shadow:0 0 10px rgba(250,204,21,.8)}
+.netbar .dot.on{background:var(--green);box-shadow:0 0 10px rgba(74,222,128,.9)}
+.netbar .dot.off{background:var(--red);box-shadow:0 0 10px rgba(251,113,133,.9)}
+.netbar .nettxt{flex:1;min-width:0;line-height:1.25}
+.netbar .nettxt small{display:block;color:var(--muted);font-weight:600}
+.netbar .btn{min-height:44px;padding:7px 12px}
+.mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+.mode-tabs .btn{margin:0}
+.mode-tabs .btn.sel{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1a02;border-color:var(--gold)}
+.panel-box{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;background:rgba(13,5,34,.55);text-align:left}
+.panel-box h3{font-family:"Cinzel",serif;color:var(--gold2);margin:0 0 6px;font-size:18px}
+.panel-box p{margin:6px 0}
+.room-code{font-family:"Cinzel",serif;font-size:clamp(34px,10vw,48px);font-weight:800;letter-spacing:.14em;color:var(--gold2);text-align:center;background:#0d0522;border:1.5px dashed var(--gold);border-radius:16px;padding:10px 6px;margin:10px 0}
+.status-line{font-weight:700;color:var(--purple2);text-align:center;min-height:24px}
+.status-line.ok{color:var(--green)} .status-line.err{color:var(--red)}
+.join-row{display:flex;gap:8px;margin-top:8px}
+.join-row input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.12em;font-weight:800;text-align:center;font-size:20px}
+.join-row .btn{width:auto;margin:0;flex:0 0 auto}
+.sheet.wide{width:min(760px,100%)}
+.builder-grid{display:grid;gap:12px;text-align:left;margin-top:12px}
+.builder-grid .panel-box{margin-top:0}
+.sheet textarea{width:100%;background:#0d0522;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:110px;margin-top:4px;font:inherit;color:inherit;resize:vertical}
+.search-row{display:flex;gap:8px}.search-row input{flex:1;min-width:0}.search-row .btn{width:auto;margin:0}
+.result-list,.builder-list{display:grid;gap:6px;margin-top:10px;max-height:300px;overflow-y:auto;padding-right:2px}
+.result-row,.builder-row{display:flex;align-items:center;gap:9px;background:rgba(139,92,246,.14);border-radius:10px;padding:8px 10px}
+.result-row .info,.builder-row .info{flex:1;min-width:0;line-height:1.25}
+.result-row .info b,.builder-row .info b{color:var(--gold2)}
+.result-row .info span,.builder-row .info span{display:block;color:var(--muted);font-size:13.5px;font-weight:600}
+.mini-btn{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#2a1650;font-weight:800;font-size:18px;padding:4px 10px}
+.mini-btn.add{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1a02;border-color:var(--gold);font-size:15px}
+.count-line{display:flex;flex-wrap:wrap;gap:8px;font-weight:800;margin:8px 0}
+.count-line span{background:#0d0522;border:1px solid var(--line);border-radius:99px;padding:5px 12px}
+.count-line span.ok{border-color:var(--green);color:var(--green)}
+.count-line span.bad{border-color:var(--red);color:var(--red)}
+.error-box{display:none;background:rgba(190,18,60,.18);border:1px solid var(--red);border-radius:12px;padding:10px 12px;margin-top:10px;line-height:1.4;font-weight:600;text-align:left}
+.error-box.show{display:block}
+.ok-box{display:none;background:rgba(22,101,52,.25);border:1px solid var(--green);border-radius:12px;padding:10px 12px;margin-top:10px;line-height:1.4;font-weight:600;text-align:left}
+.ok-box.show{display:block}
+#saveDeckBtn{position:sticky;bottom:8px;z-index:3;box-shadow:0 10px 28px rgba(0,0,0,.65)}
+@media(max-width:560px){.mode-tabs{grid-template-columns:1fr}.netbar{flex-wrap:wrap}.join-row{flex-direction:column}.join-row .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="netbar" id="netBar" role="status" aria-live="polite">
+    <span class="dot" id="netDot"></span>
+    <div class="nettxt"><span id="netText">Online</span><small id="netSub"></small></div>
+    <button class="btn small" id="copyCodeBtn" type="button">Copiar código</button>
+    <button class="btn small" id="leaveBtn" type="button">Sair</button>
+  </div>
+  <section class="duelist" id="oppBar"></section>
+
+  <section class="field" aria-label="Campo de duelo">
+    <div class="zone-row" id="oppSpells"></div>
+    <div class="zone-row" id="oppMonsters"></div>
+    <div class="center-bar">
+      <div class="turn-badge" id="turnBadge">Turno 1</div>
+      <div class="phases" id="phases"></div>
+      <div class="timer" id="timer">00:00</div>
+    </div>
+    <div class="zone-row" id="myMonsters"></div>
+    <div class="zone-row" id="mySpells"></div>
+  </section>
+
+  <section class="duelist" id="myBar" style="margin-top:10px"></section>
+
+  <div class="hand-title"><h2>Sua mão</h2><span id="handHint">Toque numa carta para ver as opções</span></div>
+  <section class="hand" id="hand"></section>
+
+  <section class="detail" id="detail"></section>
+
+  <div class="control-row" id="controls"></div>
+
+  <section class="logbox">
+    <h2>Registro do duelo</h2>
+    <div class="log" id="log"></div>
+    <form class="announce" id="announceForm">
+      <input id="announceInput" maxlength="140" placeholder="Anunciar uma jogada por texto…" aria-label="Anunciar uma jogada">
+      <button class="btn primary" type="submit">Anunciar</button>
+    </form>
+    <div class="tools">
+      <button class="btn small" id="coinBtn" type="button">🪙 Moeda</button>
+      <button class="btn small" id="diceBtn" type="button">🎲 Dado d6</button>
+      <button class="btn small" id="soundBtn" type="button">Som: ligado</button>
+      <button class="btn small" id="rulesBtn" type="button">Como jogar</button>
+    </div>
+  </section>
+
+  <p class="source">Duelo em formato rápido estilo Duel Links: 4000 LP, mão de 4, 3 zonas de monstro e 3 de Magia/Armadilha. Jogue <strong>online com sua amiga</strong> criando uma sala com código (sem conta e sem chamada) ou contra o computador. Seu deck de Mago Negro (30 + 6 no Extra, habilidade Sacar o Destino: Magia Negra) já vem pronto, e dá para montar/importar um deck próprio no montador.
+  Nomes, níveis e ATK/DEF vêm da API pública YGOPRODeck (db.ygoprodeck.com); efeitos simplificados para caber no app, descrições resumidas com palavras próprias e arte desenhada no app, sem imagens oficiais. A sala online usa um canal público de mensagens em tempo real: compartilhe o código só com quem vai duelar com você.</p>
+</div>
+
+<div class="banner" id="banner"><div class="big" id="bannerBig"></div><div class="small" id="bannerSmall"></div></div>
+
+<div class="overlay show" id="startOverlay">
+  <div class="sheet">
+    <div class="eye">◉</div>
+    <h1>DUELO 208</h1>
+    <p>Duelo de cartas em formato rápido, estilo Duel Links:<br><strong>4000 LP</strong> · mão de 4 cartas · 3 + 3 zonas · fases do turno.<br>
+    Jogue <strong>com sua amiga à distância</strong> — sem conta e sem chamada — ou contra o computador.</p>
+
+    <div class="form">
+      <label>SEU NOME<input id="nameMe" value="Você" maxlength="18"></label>
+      <label>SEU DECK
+        <select id="deckSelect">
+          <option value="dm" selected>Mago Negro 208 (30 + 6 no Extra)</option>
+          <option value="classic">Clássico padrão (24 cartas)</option>
+          <option value="custom" id="customDeckOption">Meu deck salvo (nenhum ainda)</option>
+        </select>
+      </label>
+    </div>
+    <button class="btn" id="builderBtn">🛠 Montar / importar meu deck</button>
+    <button class="btn" id="deckBtn">🂠 Ver o deck de Mago Negro (30 + 6)</button>
+
+    <div class="mode-tabs" role="tablist" aria-label="Modo de jogo">
+      <button class="btn sel" id="tabOnline" type="button">👥 Com minha amiga (online)</button>
+      <button class="btn" id="tabAi" type="button">🤖 Contra o computador</button>
+    </div>
+
+    <section class="panel-box" id="onlinePanel">
+      <h3>Duelo online 1 × 1</h3>
+      <p><strong>1.</strong> Um de vocês cria a sala e recebe um código curto.<br>
+      <strong>2.</strong> Manda o código pra amiga (WhatsApp serve).<br>
+      <strong>3.</strong> Ela abre este mesmo app, escolhe o deck dela e entra com o código. O duelo sincroniza em tempo real nos dois aparelhos.</p>
+      <div id="resumeBox" style="display:none">
+        <button class="btn primary" id="resumeBtn" type="button">↻ Reconectar à sala anterior</button>
+      </div>
+      <button class="btn primary" id="createRoomBtn" type="button" style="font-size:18px;min-height:54px">➕ Criar sala e gerar código</button>
+      <div id="roomBox" style="display:none">
+        <div class="room-code" id="roomCodeDisplay">------</div>
+        <button class="btn" id="copyCodeBtn2" type="button">📋 Copiar código</button>
+        <button class="btn danger" id="cancelRoomBtn" type="button">Cancelar sala</button>
+      </div>
+      <p style="margin-top:14px"><strong>Recebeu um código?</strong> Digite aqui pra entrar na sala dela:</p>
+      <div class="join-row">
+        <input id="joinCode" maxlength="9" placeholder="EX.: 1-K7P3Q" aria-label="Código da sala" autocomplete="off">
+        <button class="btn primary" id="joinRoomBtn" type="button">Entrar na sala ➜</button>
+      </div>
+      <div class="status-line" id="onlineStatus" role="status" aria-live="polite"></div>
+      <p style="font-size:13.5px;color:var(--muted)">Sem conta e sem chamada: a sincronização usa um canal público de mensagens em tempo real. Compartilhe o código só com quem vai duelar. Se a conexão cair, o app tenta reconectar sem perder o duelo.</p>
+    </section>
+
+    <section class="panel-box" id="aiPanel" style="display:none">
+      <h3>Contra o computador</h3>
+      <div class="form" style="margin:8px 0">
+        <label>NOME DO RIVAL (COMPUTADOR)<input id="nameOpp" value="Rival 208" maxlength="18"></label>
+        <label>DIFICULDADE
+          <select id="difficulty">
+            <option value="easy">Fácil — rival distraído</option>
+            <option value="normal" selected>Normal — duelo justo</option>
+            <option value="hard">Difícil — rival afiado</option>
+          </select>
+        </label>
+      </div>
+      <button class="btn primary" id="startBtn" type="button" style="font-size:19px;min-height:56px">⚔ Começar o duelo</button>
+    </section>
+
+    <button class="btn" id="howBtn">Como jogar</button>
+    <p style="font-size:13.5px;color:var(--muted)">Cartas com dados da API pública YGOPRODeck; arte original desenhada no app, sem imagens oficiais.</p>
+  </div>
+</div>
+
+<div class="overlay" id="deckOverlay">
+  <div class="sheet wide">
+    <h2>🛠 Montador de deck</h2>
+    <p>Monte o deck do seu jeito: busque cartas pelo nome, cole uma lista pronta ou ajuste carta por carta. Deck principal de <strong>20 a 30 cartas</strong>, Extra opcional de até <strong>6</strong>, no máximo <strong>3 cópias</strong> de cada carta. Salva no aparelho e vale pro duelo online e contra o computador.</p>
+    <div class="form">
+      <label>NOME DO DECK<input id="builderName" value="Meu deck" maxlength="30"></label>
+    </div>
+    <div class="builder-grid">
+      <section class="panel-box">
+        <h3>🔎 Buscar carta</h3>
+        <p>Busca na API YGOPRODeck. Nome em inglês funciona melhor (ex.: <em>Dark Magician</em>, <em>Blue-Eyes</em>); as cartas do catálogo do app também aparecem pelo nome em português.</p>
+        <div class="search-row">
+          <input id="searchInput" placeholder="Nome da carta…" aria-label="Buscar carta pelo nome">
+          <button class="btn primary" id="searchBtn" type="button">Buscar</button>
+        </div>
+        <div class="status-line" id="searchStatus" role="status" aria-live="polite"></div>
+        <div class="result-list" id="searchResults"></div>
+      </section>
+      <section class="panel-box">
+        <h3>📋 Colar lista de cartas</h3>
+        <p>Uma carta por linha, com quantidade se quiser. Ex.:<br><code>3x Dark Magician</code><br><code>2 Mago Negro</code><br><code>Pot of Greed x1</code><br>Use uma linha <code>Extra:</code> pra separar as cartas do Extra Deck.</p>
+        <label>LISTA<textarea id="importText" placeholder="3x Dark Magician&#10;2x Dark Magician Girl&#10;1x Pot of Greed&#10;Extra:&#10;1x Dark Magician the Dragon Knight"></textarea></label>
+        <button class="btn primary" id="importBtn" type="button">Importar lista</button>
+      </section>
+      <section class="panel-box">
+        <h3>🂠 Deck atual</h3>
+        <div class="count-line" id="builderCounts"></div>
+        <div class="builder-list" id="builderList"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn small" id="copyDmBtn" type="button" style="flex:1">Copiar deck Mago Negro</button>
+          <button class="btn small" id="copyClassicBtn" type="button" style="flex:1">Copiar clássico</button>
+          <button class="btn small danger" id="clearDeckBtn" type="button" style="flex:1">Limpar</button>
+        </div>
+      </section>
+    </div>
+    <div class="error-box" id="builderErrors" role="alert"></div>
+    <div class="ok-box" id="builderOk" role="status"></div>
+    <button class="btn primary" id="saveDeckBtn" type="button" style="font-size:18px;min-height:54px">💾 Salvar no aparelho e usar este deck</button>
+    <button class="btn" id="closeBuilderBtn" type="button">Fechar sem salvar</button>
+    <p style="font-size:13.5px;color:var(--muted)">Cartas fora do catálogo do app entram com nome, nível e ATK/DEF oficiais da API e arte desenhada no app. Efeitos muito específicos que o app ainda não automatiza são anunciados no registro do duelo pra vocês resolverem combinando (resolução manual).</p>
+  </div>
+</div>
+
+<div class="overlay" id="modalOverlay"><div class="sheet" id="modalSheet"></div></div>
+
+<script>
+"use strict";
+/* ============ dados das cartas (nome/nível/ATK/DEF via API YGOPRODeck, 16/12/2026) ============ */
+var CARDS = {
+  darkMagician:{name:"Mago Negro",en:"Dark Magician",type:"monster",kind:"Normal",lv:7,atk:2500,def:2100,attr:"dark",race:"Mago",glyph:"✦",desc:"O mago definitivo em ataque e defesa. Um clássico que impõe respeito só de entrar em campo."},
+  dmGirl:{name:"Pequena Maga Negra",en:"Dark Magician Girl",type:"monster",kind:"Efeito",lv:6,atk:2000,def:1700,attr:"dark",race:"Mago",glyph:"☾",desc:"Aprendiz do Mago Negro. Neste jogo: ganha +300 de ATK para cada Mago Negro no seu Cemitério."},
+  blueEyes:{name:"Dragão Branco de Olhos Azuis",en:"Blue-Eyes White Dragon",type:"monster",kind:"Normal",lv:8,atk:3000,def:2500,attr:"light",race:"Dragão",glyph:"♞",desc:"O dragão lendário de força quase incomparável. 3000 de ATK que encerram duelos."},
+  redEyes:{name:"Dragão Negro de Olhos Vermelhos",en:"Red-Eyes Black Dragon",type:"monster",kind:"Normal",lv:7,atk:2400,def:2000,attr:"dark",race:"Dragão",glyph:"♟",desc:"Um dragão feroz de potencial enorme, temido por duelistas de todo o mundo."},
+  kuriboh:{name:"Kuriboh",en:"Kuriboh",type:"monster",kind:"Efeito",lv:1,atk:300,def:200,attr:"dark",race:"Demônio",glyph:"●",desc:"Pequeno e fofo, mas salva o dono. Neste jogo: se você fosse levar 1500+ de dano de batalha (ou dano fatal), ele se descarta da mão e anula esse dano."},
+  summonedSkull:{name:"Caveira Invocada",en:"Summoned Skull",type:"monster",kind:"Normal",lv:6,atk:2500,def:1200,attr:"dark",race:"Demônio",glyph:"☠",desc:"Um demônio com poder de trevas que confunde até os monstros mais fortes."},
+  celtic:{name:"Guardião Celta",en:"Celtic Guardian",type:"monster",kind:"Normal",lv:4,atk:1400,def:1200,attr:"earth",race:"Guerreiro",glyph:"⚔",desc:"Um elfo espadachim de ataques relâmpago, rápido demais para a maioria dos rivais."},
+  gaia:{name:"Gaia, o Cavaleiro Feroz",en:"Gaia The Fierce Knight",type:"monster",kind:"Normal",lv:7,atk:2300,def:2100,attr:"earth",race:"Guerreiro",glyph:"♜",desc:"Um cavaleiro cuja carga atravessa qualquer defesa desprevenida."},
+  cyberDragon:{name:"Dragão Cibernético",en:"Cyber Dragon",type:"monster",kind:"Efeito",lv:5,atk:2100,def:1600,attr:"light",race:"Máquina",glyph:"⚙",desc:"Neste jogo: se só o oponente controlar monstros, pode ser Invocado Especialmente da mão, sem tributo."},
+  neos:{name:"Neos, o Herói do Elemento",en:"Elemental HERO Neos",type:"monster",kind:"Normal",lv:7,atk:2500,def:2000,attr:"light",race:"Guerreiro",glyph:"★",desc:"O herói que veio do espaço para proteger a Terra ao lado dos Neo-Espaciais."},
+  jinzo:{name:"Jinzo",en:"Jinzo",type:"monster",kind:"Efeito",lv:6,atk:2400,def:1500,attr:"dark",race:"Máquina",glyph:"⚡",desc:"Neste jogo: enquanto Jinzo estiver em campo, nenhuma Armadilha pode ser ativada."},
+  harpie:{name:"Lady Harpia",en:"Harpie Lady",type:"monster",kind:"Normal",lv:4,atk:1300,def:1400,attr:"wind",race:"Besta Alada",glyph:"🪶",desc:"Uma criatura alada que ataca com garras afiadas e um sorriso perigoso."},
+  mysticalElf:{name:"Elfa Mística",en:"Mystical Elf",type:"monster",kind:"Normal",lv:4,atk:800,def:2000,attr:"light",race:"Mago",glyph:"✧",desc:"Uma elfa delicada, mas com uma defesa mágica surpreendentemente sólida."},
+  battleOx:{name:"Boi de Batalha",en:"Battle Ox",type:"monster",kind:"Normal",lv:4,atk:1700,def:1000,attr:"earth",race:"Guerreiro-Besta",glyph:"♉",desc:"Um monstro de machado em punho que derruba inimigos com um golpe só."},
+  vorse:{name:"Vorse, o Saqueador",en:"Vorse Raider",type:"monster",kind:"Normal",lv:4,atk:1900,def:1200,attr:"dark",race:"Guerreiro-Besta",glyph:"🪓",desc:"Um saqueador brutal: 1900 de ATK sem precisar de tributo."},
+  geminiElf:{name:"Elfa Gêmea",en:"Gemini Elf",type:"monster",kind:"Normal",lv:4,atk:1900,def:900,attr:"earth",race:"Mago",glyph:"♊",desc:"Duas elfas que atacam em perfeita sincronia. Defesa baixa, ataque alto."},
+  laJinn:{name:"La Jinn, o Gênio da Lâmpada",en:"La Jinn the Mystical Genie of the Lamp",type:"monster",kind:"Normal",lv:4,atk:1800,def:1000,attr:"dark",race:"Demônio",glyph:"🪔",desc:"O gênio místico da lâmpada, com um soco que realiza o desejo de vencer."},
+  giantSoldier:{name:"Soldado Gigante de Pedra",en:"Giant Soldier of Stone",type:"monster",kind:"Normal",lv:3,atk:1300,def:2000,attr:"earth",race:"Rocha",glyph:"⬢",desc:"Um gigante de pedra feito para segurar a linha de frente."},
+  manEater:{name:"Inseto Devorador de Homens",en:"Man-Eater Bug",type:"monster",kind:"Efeito",lv:2,atk:450,def:600,attr:"earth",race:"Inseto",glyph:"✂",desc:"Neste jogo: ao ser virado para cima, destrói o monstro mais forte do oponente (ou o atacante, se for virado em batalha)."},
+  babyDragon:{name:"Bebê Dragão",en:"Baby Dragon",type:"monster",kind:"Normal",lv:3,atk:1200,def:700,attr:"wind",race:"Dragão",glyph:"🐣",desc:"Um dragãozinho ainda crescendo — com o Mago do Tempo, vira lenda."},
+  timeWizard:{name:"Mago do Tempo",en:"Time Wizard",type:"monster",kind:"Efeito",lv:2,atk:500,def:400,attr:"light",race:"Mago",glyph:"◷",desc:"Neste jogo: uma vez por turno, jogue uma moeda. Cara: destrói todos os monstros do oponente. Coroa: destrói os seus e você leva metade do ATK deles como dano."},
+  sangan:{name:"Sangan",en:"Sangan",type:"monster",kind:"Efeito",lv:3,atk:1000,def:600,attr:"dark",race:"Demônio",glyph:"👁",desc:"Neste jogo: ao ser destruído, busca no Deck um monstro de ATK até 1500 e coloca na sua mão."},
+  marshmallon:{name:"Marshmallon",en:"Marshmallon",type:"monster",kind:"Efeito",lv:3,atk:300,def:500,attr:"light",race:"Fada",glyph:"☁",desc:"Neste jogo: não pode ser destruído em batalha. Uma parede fofa e teimosa."},
+  breaker:{name:"Breaker, o Guerreiro Mágico",en:"Breaker the Magical Warrior",type:"monster",kind:"Efeito",lv:4,atk:1600,def:1000,attr:"dark",race:"Mago",glyph:"⚔",desc:"Neste jogo: ao ser Invocado, destrói 1 Magia/Armadilha do oponente."},
+  mobius:{name:"Mobius, o Monarca da Geada",en:"Mobius the Frost Monarch",type:"monster",kind:"Efeito",lv:6,atk:2400,def:1000,attr:"water",race:"Aqua",glyph:"❄",desc:"Neste jogo: ao ser Invocado por Tributo, destrói até 2 Magias/Armadilhas do oponente."},
+  feralImp:{name:"Diabrete Selvagem",en:"Feral Imp",type:"monster",kind:"Normal",lv:4,atk:1300,def:1400,attr:"dark",race:"Demônio",glyph:"♠",desc:"Um diabrete travesso que adora pregar peças em duelistas distraídos."},
+  neoSwordsman:{name:"Neo, o Espadachim Mágico",en:"Neo the Magic Swordsman",type:"monster",kind:"Normal",lv:4,atk:1700,def:1000,attr:"light",race:"Mago",glyph:"†",desc:"Um espadachim que mistura lâmina e magia no mesmo golpe."},
+  wingedDragon:{name:"Dragão Alado, Guardião da Fortaleza",en:"Winged Dragon, Guardian of the Fortress #1",type:"monster",kind:"Normal",lv:4,atk:1400,def:1200,attr:"wind",race:"Dragão",glyph:"🪽",desc:"Um dragão que guarda fortalezas voando em círculos sobre as muralhas."},
+  pot:{name:"Pote da Ganância",en:"Pot of Greed",type:"spell",kind:"Magia",attr:"spell",glyph:"🏺",desc:"Neste jogo: compre 2 cartas. Simples, clássico, proibido de tão bom."},
+  reborn:{name:"Reviver Monstro",en:"Monster Reborn",type:"spell",kind:"Magia",attr:"spell",glyph:"♻",desc:"Neste jogo: traga 1 monstro do seu Cemitério de volta ao campo, em posição de Ataque."},
+  darkHole:{name:"Buraco Negro",en:"Dark Hole",type:"spell",kind:"Magia",attr:"spell",glyph:"●",desc:"Neste jogo: destrói todos os monstros em campo — dos dois lados."},
+  raigeki:{name:"Raigeki",en:"Raigeki",type:"spell",kind:"Magia",attr:"spell",glyph:"⚡",desc:"Neste jogo: um raio destrói todos os monstros do oponente."},
+  axe:{name:"Machado do Desespero",en:"Axe of Despair",type:"spell",kind:"Magia de Equipamento",attr:"spell",glyph:"🪓",desc:"Neste jogo: equipe num monstro seu: ele ganha +1000 de ATK."},
+  fissure:{name:"Fissura",en:"Fissure",type:"spell",kind:"Magia",attr:"spell",glyph:"⌇",desc:"Neste jogo: destrói o monstro de menor ATK do oponente (virado para cima)."},
+  changeHeart:{name:"Mudança de Coração",en:"Change of Heart",type:"spell",kind:"Magia",attr:"spell",glyph:"♥",desc:"Neste jogo: tome o controle de 1 monstro do oponente até o fim do turno."},
+  swords:{name:"Espadas da Luz Reveladora",en:"Swords of Revealing Light",type:"spell",kind:"Magia",attr:"spell",glyph:"✦",desc:"Neste jogo: o oponente não pode declarar ataques nos próximos 2 turnos dele."},
+  mirror:{name:"Força do Espelho",en:"Mirror Force",type:"trap",kind:"Armadilha",attr:"trap",glyph:"🪞",desc:"Neste jogo: quando o oponente declarar um ataque, destrói todos os monstros em posição de Ataque dele."},
+  cylinder:{name:"Cilindro Mágico",en:"Magic Cylinder",type:"trap",kind:"Armadilha",attr:"trap",glyph:"◎",desc:"Neste jogo: nega o ataque e devolve o ATK do atacante como dano ao oponente."},
+  trapHole:{name:"Buraco Armadilha",en:"Trap Hole",type:"trap",kind:"Armadilha",attr:"trap",glyph:"◍",desc:"Neste jogo: quando o oponente Invocar um monstro de ATK 1000 ou mais, destrua esse monstro."},
+  negate:{name:"Negar Ataque",en:"Negate Attack",type:"trap",kind:"Armadilha",attr:"trap",glyph:"⛔",desc:"Neste jogo: nega o ataque do oponente e encerra a Fase de Batalha dele."},
+  /* ---- deck do Nicollas (prints do Duel Links) ---- */
+  slifer:{name:"Slifer, o Dragão Celeste",en:"Slifer the Sky Dragon",type:"monster",kind:"Efeito",lv:10,atk:0,def:0,attr:"light",race:"Besta Divina",glyph:"🐉",desc:"Deus Egípcio: pede 3 tributos. ATK/DEF = 1000 × cartas na sua mão. Neste jogo: monstro do oponente Invocado com ATK até 2000 é destruído pela segunda boca."},
+  illusionMagician:{name:"Mago da Ilusão Negra",en:"Magician of Dark Illusion",type:"monster",kind:"Efeito",lv:7,atk:2100,def:2500,attr:"dark",race:"Mago",glyph:"🌑",desc:"Neste jogo: se você controlar o Mago Negro ou tiver Magia/Armadilha no Cemitério, pode ser Invocado Especialmente da mão. Conta como Mago Negro para as fusões."},
+  apprentice:{name:"Maga da Ilusão Aprendiz",en:"Apprentice Illusion Magician",type:"monster",kind:"Efeito",lv:6,atk:2000,def:1700,attr:"dark",race:"Mago",glyph:"🪄",desc:"Neste jogo: descarte 1 carta para Invocá-la Especialmente da mão; ao entrar, busca 1 Mago Negro no Deck."},
+  chocolate:{name:"Pequena Maga Chocolate",en:"Chocolate Magician Girl",type:"monster",kind:"Efeito",lv:4,atk:1600,def:1000,attr:"water",race:"Mago",glyph:"🍫",desc:"Neste jogo: uma vez por turno, descarte 1 monstro da mão e compre 1 carta."},
+  rod:{name:"Bastão do Mago",en:"Magician's Rod",type:"monster",kind:"Efeito",lv:3,atk:1600,def:100,attr:"dark",race:"Mago",glyph:"🦯",desc:"Neste jogo: ao ser Invocado, busca no Deck 1 Magia/Armadilha de suporte ao Mago Negro (Círculo, Navegação, Expandida…)."},
+  robe:{name:"Túnica do Mago",en:"Magician's Robe",type:"monster",kind:"Efeito",lv:2,atk:700,def:2000,attr:"dark",race:"Mago",glyph:"🧥",desc:"Neste jogo: tribute a Túnica e descarte 1 Magia/Armadilha da mão para Invocar Especialmente o Mago Negro do Deck ou da mão."},
+  berry:{name:"Pequena Maga Baga",en:"Berry Magician Girl",type:"monster",kind:"Efeito",lv:1,atk:400,def:400,attr:"earth",race:"Mago",glyph:"🍓",desc:"Neste jogo: ao ser Invocada, busca 1 Pequena Maga no Deck. Se for destruída, adiciona 1 Pequena Maga do Deck à mão."},
+  apple:{name:"Pequena Maga Maçã",en:"Apple Magician Girl",type:"monster",kind:"Efeito",lv:3,atk:1200,def:800,attr:"fire",race:"Mago",glyph:"🍎",desc:"Neste jogo: se for destruída, Invoca Especialmente 1 Mago de Nível 5 ou menos da sua mão."},
+  kiwi:{name:"Pequena Maga Kiwi",en:"Kiwi Magician Girl",type:"monster",kind:"Efeito",lv:5,atk:1800,def:1200,attr:"wind",race:"Mago",glyph:"🥝",desc:"Neste jogo: suas Pequenas Magas ganham +300 de ATK/DEF para cada Pequena Maga no seu Cemitério."},
+  lemon:{name:"Pequena Maga Limão",en:"Lemon Magician Girl",type:"monster",kind:"Efeito",lv:2,atk:800,def:600,attr:"light",race:"Mago",glyph:"🍋",desc:"Neste jogo: uma vez por turno, reduz pela metade o ATK do monstro mais forte do oponente até o fim do turno."},
+  slimeToken:{name:"Ficha de Geleia",en:"Slime Token",type:"monster",kind:"Ficha",lv:1,atk:500,def:500,attr:"water",race:"Aqua",glyph:"🫧",desc:"Ficha criada pela Máquina de Reprodução de Geleia. Ótima para tributar."},
+  secrets:{name:"Segredos da Magia Negra",en:"Secrets of Dark Magic",type:"spell",kind:"Magia Rápida",attr:"spell",glyph:"📖",desc:"Neste jogo: Invocação-Fusão de 1 monstro do Extra usando materiais da sua mão/campo (Mago Negro + parceiro)."},
+  circle:{name:"Círculo Mágico Negro",en:"Dark Magical Circle",type:"spell",kind:"Magia Contínua",attr:"spell",glyph:"◎",desc:"Neste jogo: ao ativar, busca o Mago Negro (ou suporte) no Deck. Sempre que o Mago Negro for Invocado, bane o monstro mais forte do oponente."},
+  dimension:{name:"Dimensão Mágica",en:"Magical Dimension",type:"spell",kind:"Magia Rápida",attr:"spell",glyph:"🔺",desc:"Neste jogo: tribute 1 Mago seu, Invoque Especialmente 1 Mago da mão e destrua o monstro mais forte do oponente."},
+  piercing:{name:"Perfurando a Escuridão",en:"Piercing the Darkness",type:"spell",kind:"Magia Contínua",attr:"spell",glyph:"🗡",desc:"Neste jogo: quando o Mago Negro (ou outro Monstro Normal seu) atacar um monstro em Defesa, a diferença vira dano ao oponente (dano perfurante)."},
+  redEyesFusion:{name:"Fusão dos Olhos Vermelhos",en:"Red-Eyes Fusion",type:"spell",kind:"Magia",attr:"spell",glyph:"🌀",desc:"Neste jogo: Invoca por Fusão o Dragoon (ou o Cavaleiro Dragão) usando materiais do Deck/mão/campo. Você não faz Invocação Normal no resto do turno."},
+  expanded:{name:"Magia Negra Expandida",en:"Dark Magic Expanded",type:"spell",kind:"Magia Rápida",attr:"spell",glyph:"💥",desc:"Neste jogo: Mago Negro/Pequena Maga Negra ganha +1000 de ATK até o fim do turno (+2000 se os dois estiverem em campo)."},
+  illusionMagic:{name:"Mágica de Ilusão",en:"Illusion Magic",type:"spell",kind:"Magia Rápida",attr:"spell",glyph:"🎭",desc:"Neste jogo: tribute 1 Mago seu e adicione até 2 Magos Negros do Deck/Cemitério à sua mão."},
+  magicalized:{name:"Fusão Magicalizada",en:"Magicalized Fusion",type:"spell",kind:"Magia",attr:"spell",glyph:"🔮",desc:"Neste jogo: bane os materiais da mão/campo/Cemitério e Invoca por Fusão 1 Mago do Extra Deck."},
+  veil:{name:"Véu do Mago Negro",en:"Dark Magic Veil",type:"spell",kind:"Magia",attr:"spell",glyph:"🌌",desc:"Neste jogo: pague 1000 LP e Invoque Especialmente o Mago Negro (ou Mago das Trevas) da mão/Cemitério."},
+  jam:{name:"Máquina de Reprodução de Geleia",en:"Jam Breeding Machine",type:"spell",kind:"Magia Contínua",attr:"spell",glyph:"🏭",desc:"Neste jogo: na sua Fase de Apoio (Standby), cria 1 Ficha de Geleia (500/500) se houver zona livre. Fichas servem de tributo para o Mago Negro e o Slifer."},
+  finalGeas:{name:"Obrigação Final",en:"Final Geas",type:"trap",kind:"Armadilha",attr:"trap",glyph:"🌀",desc:"Neste jogo: baixe virada; no turno seguinte, ative para banir os monstros dos Cemitérios e Invocar Especialmente o Mago de maior Nível dentre eles."},
+  navigation:{name:"Navegação do Mago",en:"Magician Navigation",type:"trap",kind:"Armadilha",attr:"trap",glyph:"🧭",desc:"Neste jogo: baixe virada; ative no seu turno (ou antes da Batalha do rival) para Invocar Especialmente o Mago Negro da mão/Deck + 1 Mago das Trevas de Nível 7 ou menos do Deck."},
+  /* ---- extra deck (6) ---- */
+  dmDragonKnight:{name:"Mago Negro, o Cavaleiro Dragão",en:"Dark Magician the Dragon Knight",type:"monster",kind:"Fusão",lv:8,atk:3000,def:2500,attr:"dark",race:"Dragão",glyph:"🐲",desc:"Extra Deck. Fusão: Mago Negro + Dragão. Neste jogo: não pode ser destruído por efeitos de cartas."},
+  dragoon:{name:"Dragoon Negro de Olhos Vermelhos",en:"Red-Eyes Dark Dragoon",type:"monster",kind:"Fusão",lv:8,atk:3000,def:2500,attr:"dark",race:"Mago",glyph:"♞",desc:"Extra Deck. Fusão: Mago Negro + Dragão Negro de Olhos Vermelhos. Neste jogo: imune a efeitos e, uma vez por turno, destrói 1 monstro do oponente e causa o ATK dele como dano."},
+  darkMagicians:{name:"Os Magos Negros",en:"The Dark Magicians",type:"monster",kind:"Fusão",lv:8,atk:2800,def:2300,attr:"dark",race:"Mago",glyph:"✦☾",desc:"Extra Deck. Fusão: Mago Negro + Pequena Maga Negra. Neste jogo: ao ser Invocado, compre 1 carta."},
+  darkCavalry:{name:"Cavalaria Negra",en:"Dark Cavalry",type:"monster",kind:"Fusão",lv:8,atk:2800,def:2300,attr:"dark",race:"Mago",glyph:"🏇",desc:"Extra Deck. Fusão: Mago Negro + 1 monstro. Neste jogo: +100 de ATK para cada Magia/Armadilha no seu campo/Cemitério e não pode ser destruído por efeitos."},
+  darkPaladin:{name:"Paladino Negro",en:"Dark Paladin",type:"monster",kind:"Fusão",lv:8,atk:2900,def:2400,attr:"dark",race:"Mago",glyph:"⚔",desc:"Extra Deck. Fusão: Mago Negro + Dragão/monstro. Neste jogo: +500 de ATK para cada Dragão em campo/Cemitérios."},
+  ebonIllusion:{name:"Mago de Ébano da Ilusão",en:"Ebon Illusion Magician",type:"monster",kind:"Xyz",lv:7,atk:2500,def:2100,attr:"dark",race:"Mago",glyph:"⬛",desc:"Extra Deck. Xyz: 2 Magos de Nível 7 em campo (ex.: Mago Negro + Mago da Ilusão Negra). Neste jogo: ao ser Invocado, traz o Mago Negro do Deck/mão/Cemitério."},
+  polymerization:{name:"Polimerização",en:"Polymerization",type:"spell",kind:"Magia",attr:"spell",glyph:"🌀",desc:"Neste jogo: Invocação-Fusão de 1 monstro do Extra usando 2 monstros da sua mão/campo."},
+  mysticalSpaceTyphoon:{name:"Tufão do Espaço Místico",en:"Mystical Space Typhoon",type:"spell",kind:"Magia Rápida",attr:"spell",glyph:"🌪",desc:"Neste jogo: destrói 1 Magia/Armadilha do oponente."},
+  heavyStorm:{name:"Tempestade Pesada",en:"Heavy Storm",type:"spell",kind:"Magia",attr:"spell",glyph:"⛈",desc:"Neste jogo: destrói todas as Magias/Armadilhas em campo, dos dois lados."},
+  bookOfMoon:{name:"Livro da Lua",en:"Book of Moon",type:"spell",kind:"Magia Rápida",attr:"spell",glyph:"🌙",desc:"Neste jogo: vira o monstro mais forte do oponente para baixo, em Defesa."},
+  lightningVortex:{name:"Vórtice Relâmpago",en:"Lightning Vortex",type:"spell",kind:"Magia",attr:"spell",glyph:"⚡",desc:"Neste jogo: descarte 1 carta e destrua todos os monstros virados para cima do oponente."},
+  smashingGround:{name:"Chão Esmagador",en:"Smashing Ground",type:"spell",kind:"Magia",attr:"spell",glyph:"💥",desc:"Neste jogo: destrói o monstro de maior DEF do oponente (virado para cima)."},
+  callOfHaunted:{name:"Chamado dos Assombrados",en:"Call of the Haunted",type:"trap",kind:"Armadilha Contínua",attr:"trap",glyph:"👻",desc:"Neste jogo: baixe virada; ative no seu turno para reviver o monstro mais forte do seu Cemitério."},
+  torrentialTribute:{name:"Tributo Torrencial",en:"Torrential Tribute",type:"trap",kind:"Armadilha",attr:"trap",glyph:"🌊",desc:"Neste jogo: quando um monstro for Invocado, destrói todos os monstros em campo."},
+  bottomlessTrapHole:{name:"Buraco Armadilha Sem Fundo",en:"Bottomless Trap Hole",type:"trap",kind:"Armadilha",attr:"trap",glyph:"🕳",desc:"Neste jogo: quando o oponente Invocar um monstro de ATK 1500 ou mais, bana esse monstro."},
+  sakuretsuArmor:{name:"Armadura Sakuretsu",en:"Sakuretsu Armor",type:"trap",kind:"Armadilha",attr:"trap",glyph:"🛡",desc:"Neste jogo: quando o oponente declarar um ataque, destrói o monstro atacante."},
+  dimensionalPrison:{name:"Prisão Dimensional",en:"Dimensional Prison",type:"trap",kind:"Armadilha",attr:"trap",glyph:"◎",desc:"Neste jogo: quando o oponente declarar um ataque, bana o monstro atacante."},
+  compulsory:{name:"Dispositivo de Evacuação Compulsória",en:"Compulsory Evacuation Device",type:"trap",kind:"Armadilha",attr:"trap",glyph:"↩",desc:"Neste jogo: devolve 1 monstro do oponente para a mão (no ataque, devolve o atacante)."},
+  solemnJudgment:{name:"Julgamento Solene",en:"Solemn Judgment",type:"trap",kind:"Armadilha de Resposta",attr:"trap",glyph:"⚖",desc:"Neste jogo: pague metade dos seus LP para negar uma Invocação ou um ataque, destruindo o monstro."}
+};
+var EXTRA_DECK = ["dmDragonKnight","dragoon","darkMagicians","darkCavalry","darkPaladin","ebonIllusion"];
+var FUSIONS = {
+  dmDragonKnight:[["darkMagician","illusionMagician"],["redEyes","slifer"]],
+  dragoon:[["darkMagician","illusionMagician"],["redEyes"]],
+  darkMagicians:[["darkMagician","illusionMagician"],["dmGirl"]],
+  darkCavalry:[["darkMagician","illusionMagician"],["*"]],
+  darkPaladin:[["darkMagician","illusionMagician"],["redEyes","slifer","*"]]
+};
+var MAGICIAN_GIRLS = ["dmGirl","chocolate","berry","apple","kiwi","lemon"];
+var DM_SUPPORT = ["circle","navigation","expanded","veil","illusionMagic","secrets","piercing"];
+/* Deck Principal do Nicollas — 30 cartas, na ordem dos prints */
+var PLAYER_DECK = ["slifer","illusionMagician","apprentice","dmGirl","dmGirl","chocolate","rod","robe","berry","apple","kiwi","lemon","redEyes","darkMagician","darkMagician","swords","secrets","reborn","circle","dimension","piercing","redEyesFusion","expanded","illusionMagic","magicalized","veil","jam","finalGeas","navigation","navigation"];
+var AI_DECKS = {
+  easy:["redEyes","cyberDragon","neos","mobius","harpie","harpie","feralImp","wingedDragon","wingedDragon","neoSwordsman","manEater","marshmallon","battleOx","geminiElf","celtic","laJinn","darkHole","fissure","swords","trapHole","negate","axe","kuriboh","sangan"],
+  normal:["blueEyes","redEyes","jinzo","cyberDragon","neos","mobius","harpie","harpie","feralImp","wingedDragon","wingedDragon","neoSwordsman","manEater","marshmallon","battleOx","geminiElf","vorse","darkHole","fissure","changeHeart","swords","trapHole","negate","axe"],
+  hard:["blueEyes","redEyes","jinzo","cyberDragon","neos","mobius","harpie","harpie","feralImp","wingedDragon","wingedDragon","neoSwordsman","manEater","marshmallon","battleOx","geminiElf","vorse","darkHole","raigeki","changeHeart","mirror","cylinder","trapHole","axe"]
+};
+var PHASES = [["draw","Compra"],["standby","Standby"],["main1","Main 1"],["battle","Battle"],["main2","Main 2"],["end","End"]];
+
+/* ============ estado ============ */
+var uidSeq = 1, S = null, soundOn = true, audioCtx = null, timerInt = null;
+var MODE = "ai", MY = 0;                 // MY = meu índice no estado (0 anfitrião / 1 convidada); no modo IA, MY=0
+function OPP(){return 1-MY}
+var NET = {client:null,connected:false,code:"",role:"",token:"",peerToken:"",peerName:"",peerLastSeen:0,
+  gameStarted:false,dirty:false,applying:false,lastSentV:-1,pending:{},helloTimer:null,presenceTimer:null,
+  hostDeck:null,guestDeck:null,guestName:"",brokerIdx:0,connecting:false,winnerShown:false};
+var CUSTOM_DEFS = {};                    // definições de cartas importadas da API (chave -> definição)
+var savedCustomDeck = null;              // deck salvo no aparelho
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function normName(t){return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
+function $(id){return document.getElementById(id)}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function inst(key){return {uid:uidSeq++,key:key,pos:"atk",faceDown:false,attacked:false,summonedSeq:-1,changedSeq:-1,setSeq:-1,equipBonus:0,tempBonus:0,equipUid:null,stolenFrom:null,effectUsedSeq:-1,justSummoned:false,hit:false}}
+function cardOf(i){return CARDS[i.key]}
+function P(i){return S.players[i]}
+function oppOf(i){return 1-i}
+function monstersOf(i){return P(i).monsters.filter(Boolean)}
+function emptyZone(arr){return arr.indexOf(null)}
+function effAtk(owner,i){
+  var c=cardOf(i), v=(i.key==="slifer"?1000*P(owner).hand.length:c.atk)+(i.equipBonus||0)+(i.tempBonus||0);
+  if(i.key==="dmGirl") v += 300*P(owner).gy.filter(function(g){return g.key==="darkMagician"}).length;
+  if(MAGICIAN_GIRLS.indexOf(i.key)>=0&&monstersOf(owner).some(function(m){return m.key==="kiwi"&&!m.faceDown}))
+    v += 300*P(owner).gy.filter(function(g){return MAGICIAN_GIRLS.indexOf(g.key)>=0}).length;
+  if(i.key==="darkCavalry") v += 100*(P(owner).spells.filter(Boolean).length+P(owner).gy.filter(function(g){var t=cardOf(g).type;return t==="spell"||t==="trap"}).length);
+  if(i.key==="darkPaladin") v += 500*[0,1].reduce(function(n,pi){return n+monstersOf(pi).filter(function(m){return cardOf(m).race==="Dragão"}).length+P(pi).gy.filter(function(g){return cardOf(g).race==="Dragão"}).length},0);
+  return Math.max(0,v);
+}
+function effDef(owner,i){
+  var v=i.key==="slifer"?1000*P(owner).hand.length:cardOf(i).def;
+  if(MAGICIAN_GIRLS.indexOf(i.key)>=0&&monstersOf(owner).some(function(m){return m.key==="kiwi"&&!m.faceDown}))
+    v += 300*P(owner).gy.filter(function(g){return MAGICIAN_GIRLS.indexOf(g.key)>=0}).length;
+  return v;
+}
+function tributeNeeded(c){return c.lv>=10?3:(c.lv>=7?2:(c.lv>=5?1:0))}
+function jinzoOnField(){return [0,1].some(function(i){return monstersOf(i).some(function(m){return m.key==="jinzo"&&!m.faceDown})})}
+function swordsBlock(playerIdx){
+  return P(oppOf(playerIdx)).spells.some(function(s){return s&&s.key==="swords"&&!s.faceDown});
+}
+function beep(freq,dur,type){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||"triangle";o.frequency.value=freq;
+    g.gain.setValueAtTime(.12,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(dur||.15));
+    o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+(dur||.15));
+  }catch(e){}
+}
+function banner(big,small,ms){
+  $("bannerBig").textContent=big;$("bannerSmall").textContent=small||"";
+  $("banner").classList.add("show");
+  clearTimeout(banner._t);
+  banner._t=setTimeout(function(){$("banner").classList.remove("show")},ms||1300);
+}
+var logCounter=0;
+function log(text,cls,opts){
+  opts=opts||{};
+  var entry={id:(NET.token||"local")+"-"+(++logCounter)+"-"+Date.now(),t:text,cls:cls||"",actor:(cls==="me"?MY:null),ts:Date.now()};
+  if(S){if(!S.logEntries)S.logEntries=[];S.logEntries.push(entry);if(S.logEntries.length>160)S.logEntries=S.logEntries.slice(-160)}
+  appendLogDom(entry);
+  if(MODE==="online"&&NET.gameStarted&&!opts.noSync&&!NET.applying){NET.dirty=true;scheduleSync()}
+}
+function appendLogDom(entry){
+  var d=document.createElement("div");
+  if(entry.cls==="sys")d.className="sys";
+  else if(entry.actor!==null&&entry.actor!==undefined)d.className=(entry.actor===MY?"me":"");
+  else if(entry.cls)d.className=entry.cls;
+  d.textContent=entry.t;
+  var box=$("log");box.appendChild(d);box.scrollTop=box.scrollHeight;
+  while(box.children.length>160)box.removeChild(box.firstChild);
+}
+function rebuildLog(){
+  var box=$("log");box.innerHTML="";
+  (S&&S.logEntries?S.logEntries:[]).forEach(appendLogDom);
+}
+
+/* ============ render ============ */
+function stars(c){if(!c.lv)return c.type==="trap"?"Armadilha":(c.kind.indexOf("Equip")>=0?"Equipamento":"Magia");var s="";for(var i=0;i<c.lv;i++)s+="★";return s}
+function cardHTML(owner,i,zoneType){
+  var c=cardOf(i), cls="card";
+  if(c.type==="spell")cls+=" spell"; else if(c.type==="trap")cls+=" trap";
+  else if(c.kind==="Fusão")cls+=" fusion"; else if(c.kind==="Xyz")cls+=" xyz";
+  else if(c.kind==="Sincro")cls+=" synchro"; else if(c.kind==="Link")cls+=" link";
+  else if(i.key==="slifer")cls+=" divine"; else if(c.kind==="Efeito")cls+=" effect";
+  if(i.faceDown)cls+=" facedown";
+  if(i.pos==="def"&&zoneType==="monster")cls+=" defense";
+  if(i.attacked&&owner===S.turn&&zoneType==="monster")cls+=" spent";
+  if(i.justSummoned)cls+=" summoned";
+  if(i.hit)cls+=" hit";
+  if(S.selected&&S.selected.uid===i.uid)cls+=" selected";
+  if(S.attackerUid===i.uid)cls+=" attacker";
+  if(S.targeting&&isTargetable(owner,i))cls+=" targetable";
+  var stats;
+  if(c.type==="monster"){
+    var a=effAtk(owner,i), boost=a>c.atk?' <span class="boost">▲</span>':"";
+    stats='<span class="lab">ATK</span><span class="lab">DEF</span><span>'+a+boost+"</span><span>"+effDef(owner,i)+"</span>";
+  }else stats="<span>"+esc(c.type==="trap"?"ARMADILHA":(c.kind.indexOf("Equip")>=0?"EQUIPAMENTO":"MAGIA"))+"</span>";
+  return '<button type="button" class="'+cls+'" data-card="'+esc(i.uid)+'" data-owner="'+owner+'" aria-label="'+esc(c.name)+'">'
+    +'<span class="cname">'+esc(c.name)+'</span>'
+    +'<span class="stars">'+esc(stars(c))+'</span>'
+    +'<span class="art art-'+esc(c.attr)+'">'+esc(c.glyph)+'</span>'
+    +'<span class="cstats">'+stats+'</span></button>';
+}
+function isTargetable(owner,i){
+  var t=S.targeting;if(!t)return false;
+  if(t.mode==="attack")return owner===OPP()&&P(OPP()).monsters.indexOf(i)>=0;
+  if(t.mode==="equip")return owner===MY&&P(MY).monsters.indexOf(i)>=0&&!i.faceDown;
+  if(t.mode==="steal")return owner===OPP()&&P(OPP()).monsters.indexOf(i)>=0&&!i.faceDown;
+  return false;
+}
+function zoneHTML(owner,arr,type){
+  return arr.map(function(i,idx){
+    if(i)return '<div class="zone'+(type==="spell"?" small":"")+'">'+cardHTML(owner,i,type)+'</div>';
+    var lbl=type==="monster"?"MONSTRO":"MAGIA / ARMADILHA";
+    var tgt=(S.targeting&&S.targeting.mode==="attack"&&owner===OPP()&&type==="monster"&&monstersOf(OPP()).length===0);
+    return '<div class="zone'+(type==="spell"?" small":"")+(tgt?" targetable":"")+'"'+(tgt?' data-direct="1" role="button" aria-label="Ataque direto"':"")+'>'+(tgt?"ATAQUE DIRETO!":lbl)+'</div>';
+  }).join("");
+}
+function barHTML(i){
+  var p=P(i), pct=Math.max(0,Math.min(100,p.lp/4000*100));
+  var sub;
+  if(i===MY){
+    sub=esc(S.deckNames&&S.deckNames[i]?S.deckNames[i]:"Seu deck")+" · mão "+p.hand.length
+      +(S.skillAvailable&&S.skillAvailable[i]?" · habilidade "+(S.skillUsed[i]?"usada":"pronta ✦"):"");
+  }else{
+    sub=(MODE==="online"?"Online":"Computador")+" · "+esc(S.deckNames&&S.deckNames[i]?S.deckNames[i]:"Deck rival")
+      +" · mão "+p.hand.length+" carta"+(p.hand.length===1?"":"s")+" (oculta)";
+  }
+  return '<div class="avatar'+(i!==MY?" rival":"")+'">'+(i!==MY?"♞":"✦")+'</div>'
+    +'<div class="who"><div class="name">'+esc(p.name)+(S.turn===i?" ⚔":"")+(i===MY?" (você)":"")+'</div>'
+    +'<div class="sub">'+sub+'</div></div>'
+    +'<div class="piles">'
+    +'<div class="pile"><b>'+p.deck.length+'</b><span>DECK</span></div>'
+    +'<button type="button" class="pile" data-extra="'+i+'"><b>'+p.extra.length+'</b><span>EXTRA</span></button>'
+    +'<button type="button" class="pile" data-gy="'+i+'"><b>'+p.gy.length+'</b><span>CEMIT.</span></button>'
+    +'</div>'
+    +'<div class="lpbox"><div class="lp">'+Math.max(0,p.lp)+' <small>LP</small></div>'
+    +'<div class="lpbar'+(p.lp<=1000?" low":"")+'"><i style="width:'+pct+'%"></i></div></div>';
+}
+function render(){
+  if(!S)return;
+  $("oppBar").innerHTML=barHTML(OPP());$("myBar").innerHTML=barHTML(MY);
+  $("oppBar").classList.toggle("active",S.turn===OPP());
+  $("myBar").classList.toggle("active",S.turn===MY);
+  $("oppSpells").innerHTML=zoneHTML(OPP(),P(OPP()).spells,"spell");
+  $("oppMonsters").innerHTML=zoneHTML(OPP(),P(OPP()).monsters,"monster");
+  $("myMonsters").innerHTML=zoneHTML(MY,P(MY).monsters,"monster");
+  $("mySpells").innerHTML=zoneHTML(MY,P(MY).spells,"spell");
+  $("turnBadge").textContent="Turno "+S.turnCount;
+  $("phases").innerHTML=PHASES.map(function(ph){
+    return '<span class="phase'+(S.phase===ph[0]?" on":"")+'">'+ph[1]+'</span>';
+  }).join("");
+  var hand=$("hand");
+  hand.innerHTML=P(MY).hand.length?P(MY).hand.map(function(i){return cardHTML(MY,i,"hand")}).join("")
+    :'<div class="hand-empty">Sua mão está vazia.</div>';
+  $("handHint").textContent = S.winner!==null ? "Duelo encerrado"
+    : S.busy ? (S.turn!==MY?(MODE==="online"?"Vez de "+P(OPP()).name+"…":"Rival jogando…"):"Resolvendo…")
+    : S.turn!==MY ? (MODE==="online"?"Aguardando "+P(OPP()).name+" jogar…":"Turno do rival")
+    : S.targeting ? S.targeting.hint
+    : S.phase==="battle" ? "Toque num monstro seu para atacar"
+    : "Toque numa carta para ver as opções";
+  renderDetail();renderControls();
+  if(MODE==="online"&&NET.gameStarted&&NET.dirty&&!NET.applying)scheduleSync();
+}
+function findInst(uid){
+  for(var pi=0;pi<2;pi++){
+    var p=P(pi), zones=[["hand",p.hand],["monsters",p.monsters],["spells",p.spells],["gy",p.gy]];
+    for(var z=0;z<zones.length;z++){
+      var arr=zones[z][1];
+      for(var i=0;i<arr.length;i++)if(arr[i]&&arr[i].uid===uid)return{owner:pi,zone:zones[z][0],idx:i,inst:arr[i]};
+    }
+  }
+  return null;
+}
+function canAct(){return S&&!S.busy&&S.turn===MY&&S.winner===null&&(S.phase==="main1"||S.phase==="main2"||S.phase==="battle")}
+function renderControls(){
+  var c=$("controls"), html="";
+  if(S.winner!==null){
+    html='<button class="btn primary" data-ctl="rematch">↻ Novo duelo</button><button class="btn" data-ctl="menu">Menu</button>';
+  }else if(S.targeting){
+    html='<button class="btn danger" data-ctl="cancelTarget">Cancelar seleção</button>';
+  }else if(canAct()&&(S.phase==="main1"||S.phase==="main2")&&S.skillAvailable[MY]&&!S.skillUsed[MY]){
+    html='<button class="btn" data-ctl="skill" style="flex-basis:100%">✦ Habilidade — Sacar o Destino: Magia Negra (1× por duelo)</button>';
+    if(S.phase==="main1"){
+      var blocked2=swordsBlock(0)||S.turnCount===1&&S.firstPlayer===MY;
+      html+='<button class="btn danger" data-ctl="battle" '+(blocked2?"disabled":"")+'>⚔ Fase de Batalha</button>'
+         +'<button class="btn primary" data-ctl="end">Encerrar turno ➜</button>';
+      if(blocked2)html+='<div style="flex-basis:100%;color:var(--muted);font-weight:600;text-align:center">'
+        +(swordsBlock(0)?"Espadas da Luz Reveladora impedem seus ataques.":"Quem começa não ataca no primeiro turno.")+'</div>';
+    }else html+='<button class="btn primary" data-ctl="end">Encerrar turno ➜</button>';
+  }else if(canAct()&&S.phase==="main1"){
+    var blocked=swordsBlock(0)||S.turnCount===1&&S.firstPlayer===MY;
+    html='<button class="btn danger" data-ctl="battle" '+(blocked?"disabled":"")+'>⚔ Fase de Batalha</button>'
+       +'<button class="btn primary" data-ctl="end">Encerrar turno ➜</button>';
+    if(blocked)html+='<div style="flex-basis:100%;color:var(--muted);font-weight:600;text-align:center">'
+      +(swordsBlock(0)?"Espadas da Luz Reveladora impedem seus ataques.":"Quem começa não ataca no primeiro turno.")+'</div>';
+  }else if(canAct()&&S.phase==="battle"){
+    html='<button class="btn primary" data-ctl="main2">Main 2 ➜</button><button class="btn" data-ctl="end">Encerrar turno</button>';
+  }else if(canAct()&&S.phase==="main2"){
+    html='<button class="btn primary" data-ctl="end">Encerrar turno ➜</button>';
+  }else{
+    html='<button class="btn" disabled>'+(S.turn!==MY?(MODE==="online"?"Vez de "+esc(P(OPP()).name)+"…":"Turno do rival…"):"Aguarde…")+'</button>';
+  }
+  c.innerHTML=html;
+}
+function renderDetail(){
+  var d=$("detail");
+  if(!S.selected){d.className="detail";d.innerHTML="";return}
+  var f=findInst(S.selected.uid);
+  if(!f){S.selected=null;d.className="detail";d.innerHTML="";return}
+  var i=f.inst,c=cardOf(i);
+  if(i.faceDown&&f.owner===OPP()){d.className="detail";d.innerHTML="";return}
+  var meta=c.type==="monster"
+    ?"Nível "+c.lv+" · "+c.race+" · "+c.kind+" · ATK "+effAtk(f.owner,i)+" / DEF "+effDef(f.owner,i)
+    :c.kind+" · "+(c.en||"");
+  var html='<h3>'+esc(c.name)+'</h3><div class="meta">'+esc(meta)+'</div><p>'+esc(c.desc)+'</p><div class="actions">';
+  if(canAct()&&(S.phase==="main1"||S.phase==="main2")&&f.owner===MY){
+    if(f.zone==="hand"&&c.type==="monster"){
+      var need=tributeNeeded(c), mine=monstersOf(MY);
+      var cyber=c.key==="cyberDragon"&&mine.length===0&&monstersOf(OPP()).length>0;
+      if(cyber)html+='<button class="btn primary" data-act="specialSummon">Invocação Especial (sem tributo)</button>';
+      if(c.key==="apprentice"&&emptyZone(P(MY).monsters)>=0&&P(MY).hand.length>1)
+        html+='<button class="btn primary" data-act="apprenticeSummon">Invocação Especial (descartar 1 carta) + buscar Mago Negro</button>';
+      if(c.key==="illusionMagician"&&emptyZone(P(MY).monsters)>=0&&(mine.some(function(m){return m.key==="darkMagician"})||P(MY).gy.some(function(g){var t=cardOf(g).type;return t==="spell"||t==="trap"})))
+        html+='<button class="btn primary" data-act="specialSummon">Invocação Especial (efeito da Ilusão Negra)</button>';
+      if(S.cannotNormalSummon)html+='<button class="btn" disabled>Fusão dos Olhos Vermelhos: sem Invocação Normal neste turno</button>';
+      else if(S.normalSummonUsed)html+='<button class="btn" disabled>Invocação Normal já usada neste turno</button>';
+      else if(mine.length<need)html+='<button class="btn" disabled>Precisa de '+need+' tributo(s) — você tem '+mine.length+' monstro(s)</button>';
+      else{
+        var trib=pickTributes(MY,need);
+        var tname=need?" (tributando "+trib.map(function(t){return esc(cardOf(t).name)}).join(" + ")+")":"";
+        html+='<button class="btn primary" data-act="summonAtk">Invocar em Ataque'+tname+'</button>';
+        html+='<button class="btn" data-act="summonDef">Baixar em Defesa'+tname+'</button>';
+      }
+    }
+    if(f.zone==="hand"&&c.type==="spell"){
+      var chk=spellUsable(MY,i);
+      html+='<button class="btn primary" data-act="activateSpell" '+(chk.ok?"":"disabled")+'>Ativar Magia</button>';
+      if(!chk.ok)html+='<span style="align-self:center;color:var(--muted);font-weight:600">'+esc(chk.why)+'</span>';
+      if(emptyZone(P(MY).spells)>=0)html+='<button class="btn" data-act="setSpell">Baixar virada</button>';
+    }
+    if(f.zone==="hand"&&c.type==="trap"){
+      if(emptyZone(P(MY).spells)>=0)html+='<button class="btn primary" data-act="setTrap">Baixar Armadilha</button>';
+      else html+='<button class="btn" disabled>Sem zona de Magia/Armadilha livre</button>';
+    }
+    if(f.zone==="monsters"){
+      if(i.faceDown){
+        if(i.summonedSeq<S.seq)html+='<button class="btn primary" data-act="flipSummon">Virar para Ataque</button>';
+        else html+='<button class="btn" disabled>Baixado neste turno — vire no próximo</button>';
+      }else{
+        if(i.summonedSeq<S.seq&&i.changedSeq<S.seq)
+          html+='<button class="btn" data-act="changePos">Mudar para '+(i.pos==="atk"?"Defesa":"Ataque")+'</button>';
+        if(i.key==="timeWizard"&&i.effectUsedSeq<S.seq)
+          html+='<button class="btn danger" data-act="timeWizard">🕰 Efeito: jogar moeda</button>';
+        if(i.key==="robe"&&P(MY).hand.some(function(h){var t=cardOf(h).type;return t==="spell"||t==="trap"})&&(P(MY).deck.some(function(d){return d.key==="darkMagician"})||P(MY).hand.some(function(h){return h.key==="darkMagician"})))
+          html+='<button class="btn primary" data-act="robeEffect">Efeito: tributar + descartar Magia/Armadilha → Mago Negro</button>';
+        if(i.key==="chocolate"&&i.effectUsedSeq<S.seq&&P(MY).hand.some(function(h){return cardOf(h).type==="monster"}))
+          html+='<button class="btn primary" data-act="chocolateEffect">Efeito: descartar 1 monstro e comprar 1</button>';
+        if(i.key==="lemon"&&i.effectUsedSeq<S.seq&&monstersOf(OPP()).some(function(m){return !m.faceDown}))
+          html+='<button class="btn primary" data-act="lemonEffect">Efeito: metade do ATK do monstro mais forte do rival</button>';
+        if(i.key==="dragoon"&&i.effectUsedSeq<S.seq&&monstersOf(OPP()).length)
+          html+='<button class="btn danger" data-act="dragoonEffect">Efeito: destruir 1 monstro do rival + dano igual ao ATK</button>';
+      }
+    }
+    if(f.zone==="spells"&&i.faceDown&&c.type==="spell"){
+      var chk2=spellUsable(MY,i);
+      html+='<button class="btn primary" data-act="activateSetSpell" '+(chk2.ok?"":"disabled")+'>Ativar Magia baixada</button>';
+      if(!chk2.ok)html+='<span style="align-self:center;color:var(--muted);font-weight:600">'+esc(chk2.why)+'</span>';
+    }
+    if(f.zone==="spells"&&i.faceDown&&c.type==="trap"){
+      if(["navigation","finalGeas","callOfHaunted","compulsory"].indexOf(i.key)>=0||cardOf(i).custom){
+        var tchk=trapUsable(MY,i);
+        html+='<button class="btn primary" data-act="activateTrap" '+(tchk.ok?"":"disabled")+'>Ativar '+esc(c.name)+'</button>';
+        if(!tchk.ok)html+='<span style="align-self:center;color:var(--muted);font-weight:600">'+esc(tchk.why)+'</span>';
+      }else html+='<span style="align-self:center;color:var(--purple2);font-weight:700">Armadilha pronta — ativa sozinha quando o rival atacar/invocar.</span>';
+    }
+  }
+  if(canAct()&&S.phase==="battle"&&f.owner===MY&&f.zone==="monsters"&&!i.faceDown){
+    if(i.pos!=="atk")html+='<span style="align-self:center;color:var(--muted);font-weight:600">Em Defesa não ataca. Mude a posição na Main Phase.</span>';
+    else if(i.attacked)html+='<span style="align-self:center;color:var(--muted);font-weight:600">Já atacou neste turno.</span>';
+    else html+='<button class="btn danger" data-act="declareAttack">⚔ Declarar ataque</button>';
+  }
+  if(i.key==="reborn"&&f.owner===MY&&f.zone==="hand"&&canAct()&&(S.phase==="main1"||S.phase==="main2")){
+    P(MY).gy.filter(function(g){return cardOf(g).type==="monster"}).forEach(function(g){
+      html+='<button class="btn small" data-act="rebornPick" data-uid="'+esc(g.uid)+'">Reviver: '+esc(cardOf(g).name)+' ('+cardOf(g).atk+')</button>';
+    });
+  }
+  html+='<button class="btn small" data-act="close">Fechar</button></div>';
+  d.className="detail show";d.innerHTML=html;
+}
+function pickTributes(owner,need){
+  if(!need)return[];
+  return monstersOf(owner).slice().sort(function(a,b){return effAtk(owner,a)-effAtk(owner,b)}).slice(0,need);
+}
+function spellUsable(owner,i){
+  var c=cardOf(i), foe=oppOf(owner);
+  if(emptyZone(P(owner).spells)<0&&P(owner).spells.indexOf(i)<0)return{ok:false,why:"Sem zona livre."};
+  switch(c.key||i.key){
+    case "pot": return P(owner).deck.length?{ok:true}:{ok:false,why:"Deck vazio."};
+    case "reborn": return (P(owner).gy.some(function(g){return cardOf(g).type==="monster"})&&emptyZone(P(owner).monsters)>=0)?{ok:true}:{ok:false,why:"Precisa de monstro no Cemitério e zona livre."};
+    case "darkHole": return (monstersOf(0).length+monstersOf(1).length)?{ok:true}:{ok:false,why:"Nenhum monstro em campo."};
+    case "raigeki": case "fissure": return monstersOf(foe).some(function(m){return !m.faceDown})?{ok:true}:{ok:false,why:"Rival sem monstro virado para cima."};
+    case "axe": return monstersOf(owner).some(function(m){return !m.faceDown})?{ok:true}:{ok:false,why:"Precisa de um monstro seu em campo."};
+    case "changeHeart": return (monstersOf(foe).some(function(m){return !m.faceDown})&&emptyZone(P(owner).monsters)>=0)?{ok:true}:{ok:false,why:"Precisa de monstro do rival e zona livre."};
+    case "swords": case "circle": case "piercing": case "jam": return{ok:true};
+    case "secrets": return summonableFusions(owner,["hand","monsters"]).length?{ok:true}:{ok:false,why:"Precisa do Mago Negro + parceiro na mão/campo e fusão no Extra."};
+    case "magicalized": return summonableFusions(owner,["hand","monsters","gy"]).length?{ok:true}:{ok:false,why:"Precisa do Mago Negro + parceiro na mão/campo/Cemitério."};
+    case "redEyesFusion": return summonableFusions(owner,["deck","hand","monsters"],["dragoon","dmDragonKnight"]).length?{ok:true}:{ok:false,why:"Precisa do Mago Negro + Dragão Negro no Deck/mão/campo."};
+    case "dimension": return (monstersOf(owner).some(function(m){return cardOf(m).race==="Mago"&&!m.faceDown})&&P(owner).hand.some(function(h){return cardOf(h).race==="Mago"}))?{ok:true}:{ok:false,why:"Precisa de 1 Mago em campo e 1 Mago na mão."};
+    case "expanded": return monstersOf(owner).some(function(m){return (m.key==="darkMagician"||m.key==="dmGirl")&&!m.faceDown})?{ok:true}:{ok:false,why:"Precisa do Mago Negro ou da Pequena Maga Negra em campo."};
+    case "illusionMagic": return (monstersOf(owner).some(function(m){return cardOf(m).race==="Mago"&&!m.faceDown})&&(P(owner).deck.some(function(d){return d.key==="darkMagician"})||P(owner).gy.some(function(g){return g.key==="darkMagician"})))?{ok:true}:{ok:false,why:"Precisa de 1 Mago em campo e Mago Negro no Deck/Cemitério."};
+    case "polymerization": return summonableFusions(owner,["hand","monsters"]).length?{ok:true}:{ok:false,why:"Precisa de 2 monstros na mão/campo e uma Fusão no Extra."};
+    case "mysticalSpaceTyphoon": return P(foe).spells.some(Boolean)?{ok:true}:{ok:false,why:"Rival sem Magia/Armadilha em campo."};
+    case "heavyStorm": return (P(0).spells.some(Boolean)||P(1).spells.some(Boolean))?{ok:true}:{ok:false,why:"Nenhuma Magia/Armadilha em campo."};
+    case "bookOfMoon": return monstersOf(foe).some(function(m){return !m.faceDown})?{ok:true}:{ok:false,why:"Rival sem monstro virado para cima."};
+    case "lightningVortex": return (P(owner).hand.length>1&&monstersOf(foe).some(function(m){return !m.faceDown}))?{ok:true}:{ok:false,why:"Precisa descartar 1 carta e o rival ter monstro virado para cima."};
+    case "smashingGround": return monstersOf(foe).some(function(m){return !m.faceDown})?{ok:true}:{ok:false,why:"Rival sem monstro virado para cima."};
+    case "veil": return (P(owner).lp>1000&&emptyZone(P(owner).monsters)>=0&&(P(owner).hand.concat(P(owner).gy).some(function(h){return h.key==="darkMagician"||(cardOf(h).race==="Mago"&&cardOf(h).attr==="dark")})))?{ok:true}:{ok:false,why:"Precisa de 1000+ LP, zona livre e Mago das Trevas na mão/Cemitério."};
+  }
+  return{ok:true};
+}
+function trapUsable(owner,i){
+  if(i.setSeq>=S.seq)return{ok:false,why:"Armadilha baixada neste turno — ative a partir do próximo."};
+  if(i.key==="navigation"){
+    var hasDM=P(owner).hand.some(function(h){return h.key==="darkMagician"})||P(owner).deck.some(function(d){return d.key==="darkMagician"});
+    return (hasDM&&emptyZone(P(owner).monsters)>=0)?{ok:true}:{ok:false,why:"Precisa do Mago Negro na mão/Deck e zona livre."};
+  }
+  if(i.key==="finalGeas"){
+    var has=[0,1].some(function(pi){return P(pi).gy.some(function(g){var c=cardOf(g);return c.type==="monster"&&c.race==="Mago"&&c.lv>=7})});
+    return (has&&emptyZone(P(owner).monsters)>=0)?{ok:true}:{ok:false,why:"Precisa de um Mago de Nível 7+ em algum Cemitério e zona livre."};
+  }
+  if(i.key==="callOfHaunted"){
+    return (P(owner).gy.some(function(g){return cardOf(g).type==="monster"})&&emptyZone(P(owner).monsters)>=0)
+      ?{ok:true}:{ok:false,why:"Precisa de monstro no seu Cemitério e zona livre."};
+  }
+  if(i.key==="compulsory"){
+    return monstersOf(oppOf(owner)).length?{ok:true}:{ok:false,why:"Rival sem monstro em campo."};
+  }
+  return{ok:true};
+}
+
+/* ============ núcleo do jogo ============ */
+function newPlayer(name,deckObj){
+  var mainKeys=Array.isArray(deckObj)?deckObj:deckObj.main;
+  var extraKeys=Array.isArray(deckObj)?[]:(deckObj.extra||[]);
+  var deck=shuffle(mainKeys.map(inst));
+  var p={name:name,lp:4000,deck:deck,hand:[],monsters:[null,null,null],spells:[null,null,null],gy:[],
+         extra:extraKeys.map(inst),banished:[]};
+  for(var k=0;k<4;k++)p.hand.push(p.deck.pop());
+  if(!p.hand.some(function(i){var c=cardOf(i);return c.type==="monster"&&c.lv<=4})){
+    var idx=p.deck.findIndex(function(i){var c=cardOf(i);return c.type==="monster"&&c.lv<=4});
+    if(idx>=0){var swap=p.deck.splice(idx,1)[0];p.deck.push(p.hand[0]);p.hand[0]=swap;shuffle(p.deck)}
+  }
+  return p;
+}
+function deckSkillAvailable(deckObj){
+  if(!deckObj||Array.isArray(deckObj))return false;
+  if(deckObj.skill)return true;
+  var main=deckObj.main||[];
+  return main.indexOf("darkMagician")>=0&&main.some(function(k){return DM_SUPPORT.indexOf(k)>=0});
+}
+function makeState(name0,deck0,name1,deck1,mode){
+  uidSeq=1;
+  return {players:[newPlayer(name0,deck0),newPlayer(name1,deck1)],
+    skillUsed:[false,false],skillAvailable:[deckSkillAvailable(deck0),deckSkillAvailable(deck1)],
+    deckNames:[deck0.name||"Deck",deck1.name||"Deck"],
+    cannotNormalSummon:false,turn:0,firstPlayer:0,turnCount:1,seq:0,phase:"draw",busy:true,winner:null,
+    normalSummonUsed:false,selected:null,attackerUid:null,targeting:null,difficulty:"normal",
+    startedAt:Date.now(),battleEnded:false,logEntries:[],v:0,uidSeq:1,mode:mode};
+}
+function startTimer(){
+  clearInterval(timerInt);
+  timerInt=setInterval(function(){
+    if(!S)return;var sec=Math.floor((Date.now()-S.startedAt)/1000);
+    $("timer").textContent=String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
+  },500);
+}
+function startDuel(){
+  var me=($("nameMe").value.trim()||"Você").slice(0,18);
+  var opp=($("nameOpp").value.trim()||"Rival 208").slice(0,18);
+  var diff=$("difficulty").value;
+  var myDeck=getSelectedDeck();
+  if(!myDeck)return;
+  MODE="ai";MY=0;NET.gameStarted=false;updateNetBar();
+  var aiDeck={name:"Deck do rival",main:AI_DECKS[diff].slice(),extra:[],skill:false};
+  S=makeState(me,myDeck,opp,aiDeck,"ai");
+  S.difficulty=diff;
+  $("startOverlay").classList.remove("show");
+  hideModal();startTimer();
+  S.firstPlayer=Math.random()<.5?0:1;
+  S.turn=S.firstPlayer;
+  log("🪙 Moeda do início: "+P(S.firstPlayer).name+" começa o duelo!","sys");
+  log("Duelo iniciado — 4000 LP para cada um. Seu deck: "+myDeck.name+" ("+myDeck.main.length+" cartas"
+    +(myDeck.extra.length?" + "+myDeck.extra.length+" no Extra":"")+")"
+    +(S.skillAvailable[0]?"; habilidade Sacar o Destino: Magia Negra pronta":"")+". Boa sorte, "+me+"!","sys");
+  render();
+  banner("DUELO!",P(S.firstPlayer).name+" começa",1400);beep(523,.2);setTimeout(function(){beep(784,.25)},160);
+  setTimeout(function(){beginTurn(true)},1500);
+}
+async function beginTurn(isFirst){
+  if(S.winner!==null)return;
+  S.busy=true;S.selected=null;S.attackerUid=null;S.targeting=null;S.battleEnded=false;
+  S.normalSummonUsed=false;S.cannotNormalSummon=false;
+  monstersOf(S.turn).forEach(function(m){m.attacked=false});
+  S.phase="draw";render();
+  if(!isFirst){
+    await sleep(420);
+    if(!drawCards(S.turn,1)){endDuel(oppOf(S.turn),P(S.turn).name+" ficou sem cartas no Deck.");return}
+    log(P(S.turn).name+" comprou 1 carta.");
+  }else log(P(S.turn).name+" não compra no primeiro turno do duelo.","sys");
+  S.phase="standby";render();await sleep(340);
+  if(P(S.turn).spells.some(function(x){return x&&x.key==="jam"&&!x.faceDown})&&emptyZone(P(S.turn).monsters)>=0){
+    var tok=inst("slimeToken");tok.summonedSeq=S.seq;tok.changedSeq=S.seq;tok.justSummoned=true;
+    P(S.turn).monsters[emptyZone(P(S.turn).monsters)]=tok;
+    log("🏭 A Máquina de Geleia criou 1 Ficha de Geleia para "+P(S.turn).name+".");
+    beep(620,.14);render();
+    setTimeout(function(){tok.justSummoned=false;render()},500);
+    await sleep(420);
+  }
+  S.phase="main1";S.busy=false;NET.dirty=true;render();
+  banner(S.turn===MY?"Sua vez!":"Vez de "+P(S.turn).name,"Turno "+S.turnCount+" · Main Phase 1",950);
+  beep(S.turn===MY?660:440,.14);
+  if(MODE==="ai"&&S.turn===1)aiTurn();
+}
+function drawCards(owner,n){
+  for(var k=0;k<n;k++){
+    if(!P(owner).deck.length)return false;
+    P(owner).hand.push(P(owner).deck.pop());
+  }
+  render();return true;
+}
+function checkWin(){
+  if(S.winner!==null)return true;
+  if(P(0).lp<=0){endDuel(1,P(0).name+" ficou sem LP.");return true}
+  if(P(1).lp<=0){endDuel(0,P(1).name+" ficou sem LP.");return true}
+  return false;
+}
+function endDuel(winner,reason){
+  if(S.winner!==null)return;
+  S.winner=winner;S.winReason=reason;S.busy=false;S.targeting=null;S.attackerUid=null;
+  log("🏆 "+P(winner).name+" venceu o duelo! "+reason,"sys");
+  render();
+  banner(winner===MY?"VITÓRIA!":"DERROTA",reason,2200);
+  beep(winner===MY?880:220,.4,"sawtooth");
+  NET.winnerShown=true;
+  setTimeout(showEndModal,1900);
+}
+function showEndModal(){
+  if(!S||S.winner===null)return;
+  var winner=S.winner,reason=S.winReason||"";
+  showModal('<div class="eye">'+(winner===MY?"🏆":"💀")+'</div><h2>'+(winner===MY?"Você venceu!":esc(P(winner).name)+" venceu")+'</h2>'
+    +'<p>'+esc(reason)+'</p><p><strong>'+esc(P(MY).name)+':</strong> '+Math.max(0,P(MY).lp)+' LP &nbsp;·&nbsp; <strong>'+esc(P(OPP()).name)+':</strong> '+Math.max(0,P(OPP()).lp)+' LP<br>Turnos jogados: '+S.turnCount+'</p>'
+    +'<button class="btn primary" data-modal="rematch">↻ '+(MODE==="online"?"Revanche com a mesma sala":"Novo duelo")+'</button>'
+    +'<button class="btn" data-modal="menu">Voltar ao menu</button>');
+}
+function damage(owner,amount,source,battle){
+  if(amount<=0||S.winner!==null)return 0;
+  if(battle){
+    var kIdx=P(owner).hand.findIndex(function(i){return i.key==="kuriboh"});
+    if(kIdx>=0&&(amount>=1500||amount>=P(owner).lp)){
+      var k=P(owner).hand.splice(kIdx,1)[0];P(owner).gy.push(k);
+      log("● Kuriboh se sacrificou e anulou "+amount+" de dano de "+P(owner).name+"!");
+      banner("KURIBOH!","Dano de batalha anulado",1100);beep(990,.2);
+      render();return 0;
+    }
+  }
+  P(owner).lp-=amount;
+  log("💥 "+P(owner).name+" levou "+amount+" de dano"+(source?" ("+source+")":"")+". LP: "+Math.max(0,P(owner).lp));
+  beep(160,.25,"sawtooth");
+  render();checkWin();
+  return amount;
+}
+function destroyMonster(owner,i,reason){
+  var idx=P(owner).monsters.indexOf(i);if(idx<0)return;
+  if(["dmDragonKnight","dragoon","darkCavalry"].indexOf(i.key)>=0&&reason&&reason!=="batalha"&&reason!=="empate de ATK"){
+    log("🛡 "+cardOf(i).name+" não pode ser destruído por efeitos de cartas!");
+    banner("PROTEGIDO!",cardOf(i).name+" resistiu ao efeito",1000);
+    return;
+  }
+  P(owner).monsters[idx]=null;
+  i.faceDown=false;i.equipBonus=0;
+  P(owner).gy.push(i);
+  log("✖ "+cardOf(i).name+" de "+P(owner).name+" foi destruído"+(reason?" — "+reason:"")+".");
+  // equipamento ligado vai junto
+  [0,1].forEach(function(pi){
+    P(pi).spells.forEach(function(s,si){
+      if(s&&s.equipUid===i.uid){P(pi).spells[si]=null;P(pi).gy.push(s);log("🪓 "+cardOf(s).name+" foi para o Cemitério junto.")}
+    });
+  });
+  if(i.key==="berry"){
+    var bg=P(owner).deck.find(function(d){return MAGICIAN_GIRLS.indexOf(d.key)>=0});
+    if(bg){P(owner).deck.splice(P(owner).deck.indexOf(bg),1);P(owner).hand.push(bg);shuffle(P(owner).deck);
+      log("🍓 Pequena Maga Baga adicionou "+cardOf(bg).name+" à mão de "+P(owner).name+".");}
+  }
+  if(i.key==="apple"&&emptyZone(P(owner).monsters)>=0){
+    var ap=P(owner).hand.filter(function(h){var c=cardOf(h);return c.race==="Mago"&&c.lv<=5})
+      .sort(function(a,b){return cardOf(b).atk-cardOf(a).atk})[0];
+    if(ap){P(owner).hand.splice(P(owner).hand.indexOf(ap),1);
+      ap.pos="atk";ap.faceDown=false;ap.summonedSeq=S.seq;ap.changedSeq=S.seq;ap.justSummoned=true;
+      P(owner).monsters[emptyZone(P(owner).monsters)]=ap;
+      log("🍎 Pequena Maga Maçã chamou "+cardOf(ap).name+" da mão!");
+      setTimeout(function(){ap.justSummoned=false;render()},500);}
+  }
+  if(i.key==="sangan"){
+    var cand=P(owner).deck.filter(function(d){var c=cardOf(d);return c.type==="monster"&&c.atk<=1500})
+      .sort(function(a,b){return cardOf(b).atk-cardOf(a).atk})[0];
+    if(cand){P(owner).deck.splice(P(owner).deck.indexOf(cand),1);P(owner).hand.push(cand);
+      log("👁 Sangan buscou "+cardOf(cand).name+" no Deck de "+P(owner).name+".");}
+  }
+  render();
+}
+function destroySpellTrap(owner,i,reason){
+  var idx=P(owner).spells.indexOf(i);if(idx<0)return;
+  P(owner).spells[idx]=null;i.faceDown=false;P(owner).gy.push(i);
+  if(i.equipUid){
+    var f=findInst(i.equipUid);if(f)f.inst.equipBonus=0;
+  }
+  log("✖ "+cardOf(i).name+" de "+P(owner).name+" foi destruída"+(reason?" — "+reason:"")+".");
+  render();
+}
+function sendToGy(owner,i){
+  var p=P(owner);
+  ["hand","monsters","spells"].forEach(function(z){
+    var idx=p[z].indexOf(i);if(idx>=0){if(z==="hand")p.hand.splice(idx,1);else p[z][idx]=null}
+  });
+  i.faceDown=false;p.gy.push(i);
+}
+async function askDefender(defender,title,text,options,aiChoice){
+  if(defender===MY)return showChoice(title,text,options);
+  if(MODE==="online"){
+    banner("AGUARDANDO…",P(defender).name+" está decidindo",1600);
+    log("⏳ Aguardando a decisão de "+P(defender).name+"…","sys");
+    return remotePrompt(title,text,options);
+  }
+  return aiChoice?aiChoice():"none";
+}
+function bounceToHand(owner,i,reason){
+  var idx=P(owner).monsters.indexOf(i);if(idx<0)return;
+  P(owner).monsters[idx]=null;i.faceDown=false;i.equipBonus=0;i.tempBonus=0;i.stolenFrom=null;
+  P(owner).hand.push(i);
+  log("↩ "+cardOf(i).name+" voltou para a mão de "+P(owner).name+(reason?" — "+reason:"")+".");
+  render();
+}
+async function maybeTrapHole(summoner,summoned){
+  var defender=oppOf(summoner);
+  if(jinzoOnField()||summoned.faceDown||S.winner!==null)return;
+  if(P(summoner).monsters.indexOf(summoned)<0)return;
+  var atk=cardOf(summoned).atk;
+  var traps=P(defender).spells.filter(function(x){
+    if(!x||!x.faceDown||x.setSeq>=S.seq)return false;
+    if(x.key==="trapHole")return atk>=1000;
+    if(x.key==="bottomlessTrapHole")return atk>=1500;
+    if(x.key==="torrentialTribute"||x.key==="solemnJudgment")return true;
+    if(cardOf(x).custom)return true;
+    return false;
+  });
+  if(!traps.length)return;
+  var opts=traps.map(function(t){return{id:t.key,label:"Ativar "+cardOf(t).name}});
+  opts.push({id:"none",label:"Não ativar nada"});
+  var choice=await askDefender(defender,"Armadilha!",
+    P(summoner).name+" invocou "+cardOf(summoned).name+" (ATK "+atk+"). Ativar uma Armadilha?",opts,function(){
+      if(atk<1200&&S.difficulty!=="hard")return "none";
+      var pref=["bottomlessTrapHole","trapHole","solemnJudgment","torrentialTribute"];
+      for(var k=0;k<pref.length;k++)if(traps.some(function(t){return t.key===pref[k]}))return pref[k];
+      return "none";
+    });
+  var trap=traps.find(function(t){return t.key===choice});
+  if(!trap)return;
+  trap.faceDown=false;render();
+  banner(cardOf(trap).name.toUpperCase()+"!",P(defender).name+" ativou a Armadilha",1300);beep(300,.3,"square");
+  log("🪤 "+P(defender).name+" ativou "+cardOf(trap).name+"!");
+  await sleep(900);
+  if(trap.key==="solemnJudgment"){
+    var pay=Math.floor(P(defender).lp/2);P(defender).lp-=pay;
+    log("⚖ Julgamento Solene: "+P(defender).name+" pagou "+pay+" LP (restam "+Math.max(0,P(defender).lp)+").");
+  }
+  if(cardOf(trap).custom){
+    var res=await askDefender(defender,"Resolução manual",
+      "O efeito de "+cardOf(trap).name+" não é automatizado. Como resolver contra "+cardOf(summoned).name+"?",
+      [{id:"destroy",label:"Destruir o monstro invocado"},{id:"banish",label:"Banir o monstro invocado"},
+       {id:"bounce",label:"Devolver o monstro invocado à mão"},{id:"none",label:"Sem efeito (só anunciar)"}],
+      function(){return "destroy"});
+    sendToGy(defender,trap);
+    if(res==="destroy")destroyMonster(summoner,summoned,cardOf(trap).name+" (manual)");
+    else if(res==="banish")banishMonster(summoner,summoned,cardOf(trap).name+" (manual)");
+    else if(res==="bounce")bounceToHand(summoner,summoned,cardOf(trap).name+" (manual)");
+    else log("🪤 "+cardOf(trap).name+" foi ativada sem efeito automático (combinado no registro).");
+  }else{
+    sendToGy(defender,trap);
+    if(trap.key==="trapHole"||trap.key==="solemnJudgment")destroyMonster(summoner,summoned,cardOf(trap).name);
+    else if(trap.key==="bottomlessTrapHole")banishMonster(summoner,summoned,"Buraco Armadilha Sem Fundo");
+    else if(trap.key==="torrentialTribute"){
+      [0,1].forEach(function(pi){monstersOf(pi).slice().forEach(function(m){destroyMonster(pi,m,"Tributo Torrencial")})});
+    }
+  }
+  checkWin();render();
+}
+async function summonMonster(owner,i,pos,tributes,special){
+  var p=P(owner);
+  (tributes||[]).forEach(function(t){
+    var idx=p.monsters.indexOf(t);if(idx>=0)p.monsters[idx]=null;
+    t.faceDown=false;t.equipBonus=0;p.gy.push(t);
+    log("🕯 "+cardOf(t).name+" foi tributado.");
+  });
+  var hIdx=p.hand.indexOf(i);if(hIdx>=0)p.hand.splice(hIdx,1);
+  var zone=emptyZone(p.monsters);
+  if(zone<0){p.hand.push(i);return false}
+  i.pos=pos;i.faceDown=(pos==="def"&&!special&&arguments[5]!==false&&pos==="def"&&!i._faceUpDef);
+  if(pos==="atk")i.faceDown=false;
+  i.summonedSeq=S.seq;i.changedSeq=S.seq;i.attacked=false;i.justSummoned=true;
+  p.monsters[zone]=i;
+  if(!special)S.normalSummonUsed=true;
+  log((special?"✨ Invocação Especial: ":"⚔ ")+P(owner).name+(i.faceDown?" baixou um monstro em Defesa.":" invocou "+cardOf(i).name+" em "+(pos==="atk"?"Ataque":"Defesa")+"!"));
+  beep(pos==="atk"?740:520,.16);
+  render();
+  setTimeout(function(){i.justSummoned=false;render()},500);
+  await sleep(420);
+  if(!i.faceDown&&i.key==="breaker"){
+    var target=P(oppOf(owner)).spells.find(Boolean);
+    if(target){log("⚔ Breaker destruiu uma carta baixada de "+P(oppOf(owner)).name+"!");destroySpellTrap(oppOf(owner),target,"efeito do Breaker");await sleep(350)}
+  }
+  if(!i.faceDown&&i.key==="mobius"&&(tributes||[]).length){
+    var targets=P(oppOf(owner)).spells.filter(Boolean).slice(0,2);
+    for(var t=0;t<targets.length;t++){destroySpellTrap(oppOf(owner),targets[t],"efeito do Mobius");await sleep(300)}
+    if(targets.length)log("❄ Mobius congelou "+targets.length+" carta(s) de "+P(oppOf(owner)).name+".");
+  }
+  await afterSummon(owner,i);
+  if(P(owner).monsters.indexOf(i)>=0)await maybeTrapHole(owner,i);
+  render();
+  return true;
+}
+function takeFromDeck(owner,keys){
+  for(var k=0;k<keys.length;k++){
+    var idx=P(owner).deck.findIndex(function(d){return d.key===keys[k]});
+    if(idx>=0){var c=P(owner).deck.splice(idx,1)[0];P(owner).hand.push(c);shuffle(P(owner).deck);return c}
+  }
+  return null;
+}
+function banishMonster(owner,i,reason){
+  var idx=P(owner).monsters.indexOf(i);if(idx<0)return;
+  if(i.key==="dragoon"){log("🛡 O Dragoon não pode ser alvo de efeitos!");return}
+  P(owner).monsters[idx]=null;i.faceDown=false;i.equipBonus=0;i.tempBonus=0;
+  P(owner).banished.push(i);
+  log("◎ "+cardOf(i).name+" de "+P(owner).name+" foi banido"+(reason?" — "+reason:"")+"!");
+  banner("BANIDO!",cardOf(i).name+" saiu do jogo",1100);beep(240,.3,"square");
+  render();
+}
+async function afterSummon(owner,i){
+  if(S.winner!==null||P(owner).monsters.indexOf(i)<0||i.faceDown)return;
+  var foe=oppOf(owner);
+  // Slifer: segunda boca
+  if(monstersOf(foe).some(function(m){return m.key==="slifer"&&!m.faceDown})&&effAtk(owner,i)<=2000){
+    banner("SEGUNDA BOCA DO SLIFER!",cardOf(i).name+" foi destruído",1200);
+    log("🐉 Slifer destruiu "+cardOf(i).name+" (ATK até 2000)!");
+    await sleep(700);destroyMonster(owner,i,"segunda boca do Slifer");render();return;
+  }
+  if(i.key==="rod"){
+    var sup=takeFromDeck(owner,DM_SUPPORT);
+    if(sup)log("🦯 Bastão do Mago buscou "+cardOf(sup).name+" no Deck.");
+  }
+  if(i.key==="berry"){
+    var bg=takeFromDeck(owner,["chocolate","apple","kiwi","lemon","dmGirl","berry"]);
+    if(bg)log("🍓 Pequena Maga Baga buscou "+cardOf(bg).name+" no Deck.");
+  }
+  if(i.key==="apprentice"){
+    var dm=takeFromDeck(owner,["darkMagician"]);
+    if(dm)log("🪄 Maga Aprendiz buscou o Mago Negro no Deck!");
+  }
+  if(i.key==="darkMagicians"){
+    if(drawCards(owner,1))log("✦☾ Os Magos Negros: "+P(owner).name+" comprou 1 carta.");
+  }
+  if(i.key==="ebonIllusion"&&emptyZone(P(owner).monsters)>=0){
+    var src=null,from="";
+    var di=P(owner).deck.findIndex(function(d){return d.key==="darkMagician"});
+    if(di>=0){src=P(owner).deck.splice(di,1)[0];from="do Deck"}
+    if(!src){var hi=P(owner).hand.findIndex(function(h){return h.key==="darkMagician"});
+      if(hi>=0){src=P(owner).hand.splice(hi,1)[0];from="da mão"}}
+    if(!src){var gi=P(owner).gy.findIndex(function(g){return g.key==="darkMagician"});
+      if(gi>=0){src=P(owner).gy.splice(gi,1)[0];from="do Cemitério"}}
+    if(src){
+      src.pos="atk";src.faceDown=false;src.attacked=false;src.summonedSeq=S.seq;src.changedSeq=S.seq;src.justSummoned=true;
+      P(owner).monsters[emptyZone(P(owner).monsters)]=src;
+      log("⬛ Mago de Ébano da Ilusão trouxe o Mago Negro "+from+"!");
+      banner("MAGO NEGRO!","Invocado pelo Mago de Ébano",1100);beep(740,.18);render();
+      setTimeout(function(){src.justSummoned=false;render()},500);
+      await sleep(500);
+      await afterSummon(owner,src);
+    }
+  }
+  // Círculo Mágico Negro
+  if(i.key==="darkMagician"&&P(owner).spells.some(function(x){return x&&x.key==="circle"&&!x.faceDown})){
+    var victim=monstersOf(foe).filter(function(m){return m.key!=="dragoon"})
+      .sort(function(a,b){return effAtk(foe,b)-effAtk(foe,a)})[0];
+    if(victim){
+      banner("CÍRCULO MÁGICO NEGRO!","O Mago Negro bane "+cardOf(victim).name,1250);
+      log("◎ Círculo Mágico Negro ativou com a Invocação do Mago Negro!");
+      await sleep(800);
+      banishMonster(foe,victim,"Círculo Mágico Negro");
+    }
+  }
+  render();
+}
+function materialCandidates(owner,zones){
+  var out=[];
+  zones.forEach(function(z){
+    if(z==="monsters")monstersOf(owner).forEach(function(m){out.push({inst:m,zone:z})});
+    else P(owner)[z].forEach(function(m){if(cardOf(m).type==="monster")out.push({inst:m,zone:z})});
+  });
+  return out;
+}
+function findMaterials(owner,fusionKey,zones){
+  var slots=FUSIONS[fusionKey];
+  if(!slots){
+    var fc=CARDS[fusionKey];
+    if(fc&&fc.kind==="Fusão")slots=[["*"],["*"]];
+    else return null;
+  }
+  var cands=materialCandidates(owner,zones);
+  // prefere Cemitério/mão/Deck antes do campo, e materiais mais fracos primeiro
+  var zoneRank={gy:0,hand:1,deck:2,monsters:3};
+  cands.sort(function(a,b){return (zoneRank[a.zone]-zoneRank[b.zone])||(cardOf(a.inst).atk-cardOf(b.inst).atk)});
+  function pick(slot,used){
+    for(var k=0;k<cands.length;k++){
+      var c=cands[k];
+      if(used.indexOf(c.inst.uid)>=0)continue;
+      if(slot.indexOf("*")>=0||slot.indexOf(c.inst.key)>=0)return c;
+    }
+    return null;
+  }
+  var first=pick(slots[0],[]);if(!first)return null;
+  var second=pick(slots[1],[first.inst.uid]);
+  if(!second){
+    // tenta outro primeiro material
+    for(var k=0;k<cands.length;k++){
+      if(slots[0].indexOf(cands[k].inst.key)<0)continue;
+      second=pick(slots[1],[cands[k].inst.uid]);
+      if(second){first=cands[k];break}
+    }
+  }
+  if(!second)return null;
+  return [first,second];
+}
+function summonableFusions(owner,zones,only){
+  if(!P(owner).extra.length)return[];
+  return P(owner).extra.filter(function(e){
+    if(only&&only.indexOf(e.key)<0)return false;
+    if(!FUSIONS[e.key]&&cardOf(e).kind!=="Fusão")return false;
+    var mats=findMaterials(owner,e.key,zones);
+    if(!mats)return false;
+    var frees=mats.filter(function(m){return m.zone==="monsters"}).length;
+    return emptyZone(P(owner).monsters)>=0||frees>0;
+  }).map(function(e){return e.key});
+}
+async function fusionSummon(owner,fusionKey,zones,banishMats){
+  var extraInst=P(owner).extra.find(function(e){return e.key===fusionKey});
+  var mats=findMaterials(owner,fusionKey,zones);
+  if(!extraInst||!mats)return false;
+  mats.forEach(function(m){
+    if(m.zone==="monsters"){P(owner).monsters[P(owner).monsters.indexOf(m.inst)]=null}
+    else{var arr=P(owner)[m.zone];arr.splice(arr.indexOf(m.inst),1)}
+    m.inst.faceDown=false;m.inst.equipBonus=0;m.inst.tempBonus=0;
+    if(banishMats)P(owner).banished.push(m.inst);else P(owner).gy.push(m.inst);
+    log((banishMats?"◎ Material banido: ":"🕯 Material de fusão: ")+cardOf(m.inst).name+".");
+  });
+  P(owner).extra.splice(P(owner).extra.indexOf(extraInst),1);
+  var zone=emptyZone(P(owner).monsters);
+  if(zone<0){P(owner).extra.push(extraInst);return false}
+  extraInst.pos="atk";extraInst.faceDown=false;extraInst.attacked=false;
+  extraInst.summonedSeq=S.seq;extraInst.changedSeq=S.seq;extraInst.justSummoned=true;
+  P(owner).monsters[zone]=extraInst;
+  banner(cardOf(extraInst).name.toUpperCase()+"!","Invocação-Fusão de "+P(owner).name,1400);
+  log("🔮 "+P(owner).name+" Invocou por Fusão: "+cardOf(extraInst).name+"!");
+  beep(880,.25);setTimeout(function(){beep(1174,.3)},180);
+  render();
+  setTimeout(function(){extraInst.justSummoned=false;render()},550);
+  await sleep(650);
+  await afterSummon(owner,extraInst);
+  await maybeTrapHole(owner,extraInst);
+  render();
+  return true;
+}
+async function chooseFusion(owner,zones,only,banishMats){
+  var opts=summonableFusions(owner,zones,only);
+  if(!opts.length)return false;
+  var pick=opts[0];
+  if(owner===MY&&opts.length>1){
+    pick=await showChoice("Invocação-Fusão!","Qual monstro do Extra Deck você quer Invocar?",
+      opts.map(function(k){return{id:k,label:cardOf({key:k}).name+" ("+cardOf({key:k}).atk+"/"+cardOf({key:k}).def+")"}}));
+  }
+  return fusionSummon(owner,pick,zones,banishMats);
+}
+async function activateTrap(owner,i){
+  var foe=oppOf(owner);
+  i.faceDown=false;render();
+  banner(cardOf(i).name.toUpperCase()+"!",P(owner).name+" ativou a Armadilha",1250);beep(340,.28,"square");
+  log("🪤 "+P(owner).name+" ativou "+cardOf(i).name+"!");
+  await sleep(800);
+  if(i.key==="navigation"){
+    var dm=null,from="";
+    var hi=P(owner).hand.findIndex(function(h){return h.key==="darkMagician"});
+    if(hi>=0){dm=P(owner).hand.splice(hi,1)[0];from="da mão"}
+    else{var di=P(owner).deck.findIndex(function(d){return d.key==="darkMagician"});
+      if(di>=0){dm=P(owner).deck.splice(di,1)[0];from="do Deck"}}
+    if(dm&&emptyZone(P(owner).monsters)>=0){
+      dm.pos="atk";dm.faceDown=false;dm.attacked=false;dm.summonedSeq=S.seq;dm.changedSeq=S.seq;dm.justSummoned=true;
+      P(owner).monsters[emptyZone(P(owner).monsters)]=dm;
+      log("🧭 Navegação do Mago Invocou o Mago Negro "+from+"!");
+      banner("MAGO NEGRO!","Navegação do Mago",1150);beep(740,.2);render();
+      setTimeout(function(){dm.justSummoned=false;render()},500);
+      await sleep(550);
+      await afterSummon(owner,dm);
+    }
+    if(emptyZone(P(owner).monsters)>=0){
+      var second=null;
+      ["dmGirl","apprentice","illusionMagician","chocolate","kiwi","rod"].forEach(function(k){
+        if(second)return;
+        var idx=P(owner).deck.findIndex(function(d){return d.key===k});
+        if(idx>=0)second=P(owner).deck.splice(idx,1)[0];
+      });
+      if(second){
+        second.pos="atk";second.faceDown=false;second.attacked=false;second.summonedSeq=S.seq;second.changedSeq=S.seq;second.justSummoned=true;
+        P(owner).monsters[emptyZone(P(owner).monsters)]=second;
+        log("🧭 E também veio "+cardOf(second).name+" do Deck!");
+        render();setTimeout(function(){second.justSummoned=false;render()},500);
+        await sleep(500);
+        await afterSummon(owner,second);
+      }
+    }
+    shuffle(P(owner).deck);
+  }else if(i.key==="finalGeas"){
+    var pool=[];
+    [0,1].forEach(function(pi){P(pi).gy.forEach(function(g){var c=cardOf(g);
+      if(c.type==="monster"&&c.race==="Mago"&&c.lv>=7)pool.push({owner:pi,inst:g})})});
+    pool.sort(function(a,b){return cardOf(b.inst).lv-cardOf(a.inst).lv||cardOf(b.inst).atk-cardOf(a.inst).atk});
+    var chosen=pool[0];
+    [0,1].forEach(function(pi){
+      P(pi).gy.slice().forEach(function(g){
+        if(cardOf(g).type==="monster"&&(!chosen||g.uid!==chosen.inst.uid)){
+          P(pi).gy.splice(P(pi).gy.indexOf(g),1);P(pi).banished.push(g);
+        }
+      });
+    });
+    log("🌀 Obrigação Final baniu os monstros dos Cemitérios!");
+    if(chosen&&emptyZone(P(owner).monsters)>=0){
+      P(chosen.owner).gy.splice(P(chosen.owner).gy.indexOf(chosen.inst),1);
+      var m=chosen.inst;
+      m.pos="atk";m.faceDown=false;m.attacked=false;m.summonedSeq=S.seq;m.changedSeq=S.seq;m.justSummoned=true;m.equipBonus=0;m.tempBonus=0;
+      P(owner).monsters[emptyZone(P(owner).monsters)]=m;
+      log("🌀 "+cardOf(m).name+" voltou dos banidos para o campo de "+P(owner).name+"!");
+      banner(cardOf(m).name.toUpperCase()+"!","Obrigação Final",1200);render();
+      setTimeout(function(){m.justSummoned=false;render()},500);
+      await sleep(550);
+      await afterSummon(owner,m);
+    }
+  }else if(i.key==="callOfHaunted"){
+    var cand=P(owner).gy.filter(function(g){return cardOf(g).type==="monster"})
+      .sort(function(a,b){return cardOf(b).atk-cardOf(a).atk})[0];
+    if(cand&&emptyZone(P(owner).monsters)>=0){
+      P(owner).gy.splice(P(owner).gy.indexOf(cand),1);
+      cand.pos="atk";cand.faceDown=false;cand.attacked=false;cand.equipBonus=0;cand.tempBonus=0;
+      cand.summonedSeq=S.seq;cand.changedSeq=S.seq;cand.justSummoned=true;
+      P(owner).monsters[emptyZone(P(owner).monsters)]=cand;
+      log("👻 "+cardOf(cand).name+" voltou do Cemitério pelo Chamado dos Assombrados!");
+      banner(cardOf(cand).name.toUpperCase()+"!","Chamado dos Assombrados",1150);render();
+      setTimeout(function(){cand.justSummoned=false;render()},500);
+      await sleep(550);await afterSummon(owner,cand);
+    }
+    render();await sleep(320);return; // armadilha contínua fica em campo
+  }else if(i.key==="compulsory"){
+    var victim=monstersOf(foe).slice().sort(function(a,b){return effAtk(foe,b)-effAtk(foe,a)})[0];
+    if(victim)bounceToHand(foe,victim,"Dispositivo de Evacuação Compulsória");
+  }else if(cardOf(i).custom){
+    var res2="none";
+    if(owner===MY){
+      res2=await showChoice("Resolução manual",
+        "O efeito de "+cardOf(i).name+" não é automatizado. Como resolver?",
+        [{id:"destroy",label:"Destruir o monstro mais forte do rival"},
+         {id:"banish",label:"Banir o monstro mais forte do rival"},
+         {id:"bounce",label:"Devolver o monstro mais forte do rival à mão"},
+         {id:"draw",label:"Comprar 1 carta"},
+         {id:"none",label:"Sem efeito (só anunciar)"}]);
+    }
+    var v2=monstersOf(foe).slice().sort(function(a,b){return effAtk(foe,b)-effAtk(foe,a)})[0];
+    if(res2==="destroy"&&v2)destroyMonster(foe,v2,cardOf(i).name+" (manual)");
+    else if(res2==="banish"&&v2)banishMonster(foe,v2,cardOf(i).name+" (manual)");
+    else if(res2==="bounce"&&v2)bounceToHand(foe,v2,cardOf(i).name+" (manual)");
+    else if(res2==="draw"){if(drawCards(owner,1))log("🃏 "+P(owner).name+" comprou 1 carta (resolução manual de "+cardOf(i).name+").");}
+    else log("🪤 "+cardOf(i).name+" foi ativada sem efeito automático (combinado no registro).");
+  }
+  sendToGy(owner,i);
+  render();await sleep(320);
+}
+async function useSkill(){
+  if(S.skillUsed[MY]||!S.skillAvailable[MY]||S.turn!==MY)return;
+  var options=[["darkMagician","Mago Negro"],["circle","Círculo Mágico Negro"],["navigation","Navegação do Mago"],["dmGirl","Pequena Maga Negra"]]
+    .filter(function(o){return P(MY).deck.some(function(d){return d.key===o[0]})});
+  if(!options.length){banner("HABILIDADE","Nenhuma carta de Magia Negra restou no Deck",1200);return}
+  var pick=await showChoice("✦ Sacar o Destino: Magia Negra",
+    "Habilidade do seu deck, uma vez por duelo: adicione 1 carta de Magia Negra do Deck à sua mão.",
+    options.map(function(o){return{id:o[0],label:"Pegar: "+o[1]}}));
+  var card=takeFromDeck(MY,[pick]);
+  if(card){
+    S.skillUsed[MY]=true;
+    banner("SACAR O DESTINO!","Você pegou "+cardOf(card).name,1300);beep(990,.25);
+    log("✦ Habilidade Sacar o Destino: Magia Negra — "+cardOf(card).name+" veio para a mão.","me");
+  }
+  render();
+}
+async function activateSpell(owner,i,targetUid){
+  var foe=oppOf(owner),c=cardOf(i);
+  var wasSet=P(owner).spells.indexOf(i)>=0;
+  if(!wasSet){
+    var hIdx=P(owner).hand.indexOf(i);if(hIdx>=0)P(owner).hand.splice(hIdx,1);
+    var z=emptyZone(P(owner).spells);if(z>=0)P(owner).spells[z]=i;
+  }
+  i.faceDown=false;render();
+  banner(c.name.toUpperCase(),P(owner).name+" ativou a Magia",1050);beep(880,.18);
+  log("✨ "+P(owner).name+" ativou "+c.name+"!");
+  await sleep(750);
+  var stays=false;
+  switch(i.key){
+    case "pot":
+      if(drawCards(owner,2))log("🏺 "+P(owner).name+" comprou 2 cartas.");
+      else{endDuel(foe,P(owner).name+" ficou sem cartas no Deck.");}
+      break;
+    case "reborn":{
+      var cand=null;
+      if(targetUid){var f=findInst(targetUid);if(f)cand=f.inst}
+      if(!cand)cand=P(owner).gy.filter(function(g){return cardOf(g).type==="monster"})
+        .sort(function(a,b){return cardOf(b).atk-cardOf(a).atk})[0];
+      if(cand&&emptyZone(P(owner).monsters)>=0){
+        P(owner).gy.splice(P(owner).gy.indexOf(cand),1);
+        cand.pos="atk";cand.faceDown=false;cand.attacked=false;cand.summonedSeq=S.seq;cand.changedSeq=S.seq;cand.equipBonus=0;cand.justSummoned=true;
+        P(owner).monsters[emptyZone(P(owner).monsters)]=cand;
+        log("♻ "+cardOf(cand).name+" voltou do Cemitério para o campo de "+P(owner).name+"!");
+        setTimeout(function(){cand.justSummoned=false;render()},500);
+        render();await sleep(450);await afterSummon(owner,cand);
+      }
+      break}
+    case "darkHole":
+      [0,1].forEach(function(pi){monstersOf(pi).slice().forEach(function(m){destroyMonster(pi,m,"Buraco Negro")})});
+      break;
+    case "raigeki":
+      monstersOf(foe).slice().forEach(function(m){destroyMonster(foe,m,"Raigeki")});
+      break;
+    case "fissure":{
+      var weak=monstersOf(foe).filter(function(m){return !m.faceDown})
+        .sort(function(a,b){return effAtk(foe,a)-effAtk(foe,b)})[0];
+      if(weak)destroyMonster(foe,weak,"Fissura");
+      break}
+    case "axe":{
+      var tgt=null;
+      if(targetUid){var f2=findInst(targetUid);if(f2)tgt=f2.inst}
+      if(!tgt)tgt=monstersOf(owner).filter(function(m){return !m.faceDown})
+        .sort(function(a,b){return effAtk(owner,b)-effAtk(owner,a)})[0];
+      if(tgt){tgt.equipBonus=(tgt.equipBonus||0)+1000;i.equipUid=tgt.uid;stays=true;
+        log("🪓 "+cardOf(tgt).name+" equipou o Machado: ATK agora "+effAtk(owner,tgt)+".")}
+      break}
+    case "changeHeart":{
+      var victim=null;
+      if(targetUid){var f3=findInst(targetUid);if(f3)victim=f3.inst}
+      if(!victim)victim=monstersOf(foe).filter(function(m){return !m.faceDown})
+        .sort(function(a,b){return effAtk(foe,b)-effAtk(foe,a)})[0];
+      if(victim&&emptyZone(P(owner).monsters)>=0){
+        P(foe).monsters[P(foe).monsters.indexOf(victim)]=null;
+        victim.stolenFrom=foe;victim.attacked=false;
+        P(owner).monsters[emptyZone(P(owner).monsters)]=victim;
+        log("♥ "+cardOf(victim).name+" mudou de coração e agora luta por "+P(owner).name+" até o fim do turno!");
+      }
+      break}
+    case "swords":
+      i.swordsLeft=2;stays=true;
+      log("✦ Espadas de luz cercam "+P(foe).name+": sem ataques por 2 turnos.");
+      break;
+    case "circle":{
+      stays=true;
+      var got=takeFromDeck(owner,["darkMagician","navigation","expanded","veil"]);
+      if(got)log("◎ Círculo Mágico Negro revelou e adicionou "+cardOf(got).name+" à mão de "+P(owner).name+".");
+      log("◎ Enquanto o Círculo estiver em campo, Invocar o Mago Negro bane o monstro mais forte do oponente.");
+      break}
+    case "piercing":
+      stays=true;
+      log("🗡 Perfurando a Escuridão: o Mago Negro agora causa dano perfurante contra Defesas.");
+      break;
+    case "jam":
+      stays=true;
+      log("🏭 Máquina de Geleia ligada: 1 Ficha de Geleia na sua próxima Fase de Apoio (e nas seguintes).");
+      break;
+    case "secrets":
+      await chooseFusion(owner,["hand","monsters"],null,false);
+      break;
+    case "magicalized":
+      await chooseFusion(owner,["hand","monsters","gy"],null,true);
+      break;
+    case "redEyesFusion":
+      if(await chooseFusion(owner,["deck","hand","monsters"],["dragoon","dmDragonKnight"],false)){
+        S.cannotNormalSummon=true;
+        log("🌀 Fusão dos Olhos Vermelhos: sem Invocação Normal no resto do turno.");
+      }
+      break;
+    case "dimension":{
+      var trib=monstersOf(owner).filter(function(m){return cardOf(m).race==="Mago"&&!m.faceDown})
+        .sort(function(a,b){return effAtk(owner,a)-effAtk(owner,b)})[0];
+      var fromHand=P(owner).hand.filter(function(h){return cardOf(h).race==="Mago"})
+        .sort(function(a,b){return cardOf(b).atk-cardOf(a).atk})[0];
+      if(trib&&fromHand){
+        P(owner).monsters[P(owner).monsters.indexOf(trib)]=null;trib.faceDown=false;P(owner).gy.push(trib);
+        log("🔺 "+cardOf(trib).name+" foi tributado para a Dimensão Mágica.");
+        P(owner).hand.splice(P(owner).hand.indexOf(fromHand),1);
+        fromHand.pos="atk";fromHand.faceDown=false;fromHand.attacked=false;
+        fromHand.summonedSeq=S.seq;fromHand.changedSeq=S.seq;fromHand.justSummoned=true;
+        P(owner).monsters[emptyZone(P(owner).monsters)]=fromHand;
+        log("🔺 "+cardOf(fromHand).name+" surgiu da Dimensão Mágica!");
+        render();setTimeout(function(){fromHand.justSummoned=false;render()},500);
+        await sleep(500);await afterSummon(owner,fromHand);
+        var dv=monstersOf(foe).slice().sort(function(a,b){return effAtk(foe,b)-effAtk(foe,a)})[0];
+        if(dv)destroyMonster(foe,dv,"Dimensão Mágica");
+      }
+      break}
+    case "expanded":{
+      var dmField=monstersOf(owner).filter(function(m){return (m.key==="darkMagician"||m.key==="dmGirl")&&!m.faceDown});
+      var tgt2=dmField.sort(function(a,b){return effAtk(owner,b)-effAtk(owner,a)})[0];
+      if(tgt2){
+        var bonus=(dmField.some(function(m){return m.key==="darkMagician"})&&dmField.some(function(m){return m.key==="dmGirl"}))?2000:1000;
+        tgt2.tempBonus=(tgt2.tempBonus||0)+bonus;
+        log("💥 Magia Negra Expandida: "+cardOf(tgt2).name+" ganhou +"+bonus+" de ATK (agora "+effAtk(owner,tgt2)+") até o fim do turno!");
+        banner("MAGIA NEGRA EXPANDIDA!",cardOf(tgt2).name+" · ATK "+effAtk(owner,tgt2),1150);
+      }
+      break}
+    case "illusionMagic":{
+      var trib2=monstersOf(owner).filter(function(m){return cardOf(m).race==="Mago"&&!m.faceDown})
+        .sort(function(a,b){return (a.key==="darkMagician"?9999:effAtk(owner,a))-(b.key==="darkMagician"?9999:effAtk(owner,b))})[0];
+      if(trib2){
+        P(owner).monsters[P(owner).monsters.indexOf(trib2)]=null;trib2.faceDown=false;P(owner).gy.push(trib2);
+        log("🎭 "+cardOf(trib2).name+" foi tributado para a Mágica de Ilusão.");
+        var added=0;
+        while(added<2){
+          var dmCard=takeFromDeck(owner,["darkMagician"]);
+          if(!dmCard){
+            var gi=P(owner).gy.findIndex(function(g){return g.key==="darkMagician"});
+            if(gi>=0){dmCard=P(owner).gy.splice(gi,1)[0];P(owner).hand.push(dmCard)}
+          }
+          if(!dmCard)break;
+          added++;
+        }
+        log("🎭 "+added+" Mago(s) Negro(s) adicionado(s) à mão de "+P(owner).name+".");
+      }
+      break}
+    case "veil":{
+      P(owner).lp-=1000;
+      log("🌌 Véu do Mago Negro: "+P(owner).name+" pagou 1000 LP (restam "+Math.max(0,P(owner).lp)+").");
+      var cand2=null,from2="";
+      var gi2=P(owner).gy.findIndex(function(g){return g.key==="darkMagician"});
+      if(gi2>=0){cand2=P(owner).gy.splice(gi2,1)[0];from2="do Cemitério"}
+      if(!cand2){var hi2=P(owner).hand.findIndex(function(h){return h.key==="darkMagician"});
+        if(hi2>=0){cand2=P(owner).hand.splice(hi2,1)[0];from2="da mão"}}
+      if(!cand2){
+        var alt=P(owner).gy.concat(P(owner).hand).filter(function(h){return cardOf(h).race==="Mago"&&cardOf(h).attr==="dark"})
+          .sort(function(a,b){return cardOf(b).atk-cardOf(a).atk})[0];
+        if(alt){cand2=alt;from2=P(owner).gy.indexOf(alt)>=0?"do Cemitério":"da mão";
+          var arr2=P(owner).gy.indexOf(alt)>=0?P(owner).gy:P(owner).hand;
+          arr2.splice(arr2.indexOf(alt),1);}
+      }
+      if(cand2&&emptyZone(P(owner).monsters)>=0){
+        cand2.pos="atk";cand2.faceDown=false;cand2.attacked=false;cand2.equipBonus=0;cand2.tempBonus=0;
+        cand2.summonedSeq=S.seq;cand2.changedSeq=S.seq;cand2.justSummoned=true;
+        P(owner).monsters[emptyZone(P(owner).monsters)]=cand2;
+        log("🌌 "+cardOf(cand2).name+" foi Invocado Especialmente "+from2+"!");
+        banner(cardOf(cand2).name.toUpperCase()+"!","Véu do Mago Negro",1150);render();
+        setTimeout(function(){cand2.justSummoned=false;render()},500);
+        await sleep(500);await afterSummon(owner,cand2);
+      }
+      checkWin();
+      break}
+    case "polymerization":
+      await chooseFusion(owner,["hand","monsters"],null,false);
+      break;
+    case "mysticalSpaceTyphoon":{
+      var mst=P(foe).spells.filter(Boolean).sort(function(a,b){return (a.faceDown?0:1)-(b.faceDown?0:1)})[0];
+      if(mst)destroySpellTrap(foe,mst,"Tufão do Espaço Místico");
+      break}
+    case "heavyStorm":
+      [0,1].forEach(function(pi){P(pi).spells.filter(Boolean).slice().forEach(function(x){
+        if(x.uid!==i.uid)destroySpellTrap(pi,x,"Tempestade Pesada");})});
+      break;
+    case "bookOfMoon":{
+      var bm=monstersOf(foe).filter(function(m){return !m.faceDown})
+        .sort(function(a,b){return effAtk(foe,b)-effAtk(foe,a)})[0];
+      if(bm){bm.faceDown=true;bm.pos="def";log("🌙 Livro da Lua virou "+cardOf(bm).name+" para baixo em Defesa.");render()}
+      break}
+    case "lightningVortex":{
+      var disc=P(owner).hand.slice().sort(function(a,b){
+        return (cardOf(a).type==="monster"?cardOf(a).atk:900)-(cardOf(b).type==="monster"?cardOf(b).atk:900)})[0];
+      if(disc){P(owner).hand.splice(P(owner).hand.indexOf(disc),1);P(owner).gy.push(disc);
+        log("⚡ "+P(owner).name+" descartou "+cardOf(disc).name+" para o Vórtice Relâmpago.");}
+      monstersOf(foe).filter(function(m){return !m.faceDown}).slice()
+        .forEach(function(m){destroyMonster(foe,m,"Vórtice Relâmpago")});
+      break}
+    case "smashingGround":{
+      var sg=monstersOf(foe).filter(function(m){return !m.faceDown})
+        .sort(function(a,b){return effDef(foe,b)-effDef(foe,a)})[0];
+      if(sg)destroyMonster(foe,sg,"Chão Esmagador");
+      break}
+    default:
+      if(c.custom){
+        if(c.kind.indexOf("Contínua")>=0||c.kind.indexOf("Campo")>=0||c.kind.indexOf("Equipamento")>=0){
+          stays=true;
+          log("✨ "+c.name+" ficou em campo. Efeito contínuo não automatizado — resolvam combinando e anunciem no registro.");
+        }else{
+          var mres="none";
+          if(owner===MY){
+            mres=await showChoice("Resolução manual",
+              "O efeito de "+c.name+" não é automatizado. Como resolver? (fica registrado pro rival ver)",
+              [{id:"destroy",label:"Destruir o monstro mais forte do rival"},
+               {id:"destroyST",label:"Destruir 1 Magia/Armadilha do rival"},
+               {id:"draw",label:"Comprar 1 carta"},
+               {id:"revive",label:"Reviver o monstro mais forte do seu Cemitério"},
+               {id:"burn",label:"Causar 500 de dano ao rival"},
+               {id:"heal",label:"Ganhar 500 LP"},
+               {id:"none",label:"Sem efeito (só anunciar)"}]);
+          }
+          var mv=monstersOf(foe).slice().sort(function(a,b){return effAtk(foe,b)-effAtk(foe,a)})[0];
+          if(mres==="destroy"&&mv)destroyMonster(foe,mv,c.name+" (manual)");
+          else if(mres==="destroyST"){var st=P(foe).spells.find(Boolean);if(st)destroySpellTrap(foe,st,c.name+" (manual)");}
+          else if(mres==="draw"){if(drawCards(owner,1))log("🃏 "+P(owner).name+" comprou 1 carta (resolução manual de "+c.name+").");}
+          else if(mres==="revive"){
+            var rc=P(owner).gy.filter(function(g){return cardOf(g).type==="monster"})
+              .sort(function(a,b){return cardOf(b).atk-cardOf(a).atk})[0];
+            if(rc&&emptyZone(P(owner).monsters)>=0){
+              P(owner).gy.splice(P(owner).gy.indexOf(rc),1);
+              rc.pos="atk";rc.faceDown=false;rc.attacked=false;rc.equipBonus=0;rc.tempBonus=0;
+              rc.summonedSeq=S.seq;rc.changedSeq=S.seq;rc.justSummoned=true;
+              P(owner).monsters[emptyZone(P(owner).monsters)]=rc;
+              log("♻ "+cardOf(rc).name+" voltou do Cemitério (resolução manual de "+c.name+").");
+              render();setTimeout(function(){rc.justSummoned=false;render()},500);
+              await sleep(450);await afterSummon(owner,rc);
+            }
+          }
+          else if(mres==="burn")damage(foe,500,c.name+" (manual)",false);
+          else if(mres==="heal"){P(owner).lp+=500;log("💚 "+P(owner).name+" ganhou 500 LP (resolução manual de "+c.name+"). LP: "+P(owner).lp);render()}
+          else log("✨ "+c.name+" foi ativada sem efeito automático (combinado no registro).");
+        }
+      }
+      break;
+  }
+  if(!stays)sendToGy(owner,i);
+  render();await sleep(350);
+}
+function setCard(owner,i){
+  var hIdx=P(owner).hand.indexOf(i);if(hIdx>=0)P(owner).hand.splice(hIdx,1);
+  var z=emptyZone(P(owner).spells);if(z<0){P(owner).hand.push(i);return false}
+  i.faceDown=true;i.setSeq=S.seq;P(owner).spells[z]=i;
+  log("🂠 "+P(owner).name+" baixou uma carta virada para baixo.");
+  beep(420,.12);render();return true;
+}
+async function attackTraps(attackerOwner,attacker){
+  var defender=oppOf(attackerOwner);
+  if(jinzoOnField())return null;
+  var traps=P(defender).spells.filter(function(x){
+    return x&&x.faceDown&&x.setSeq<S.seq&&
+      (["mirror","cylinder","negate","sakuretsuArmor","dimensionalPrison","compulsory","solemnJudgment"].indexOf(x.key)>=0||cardOf(x).custom);
+  });
+  if(!traps.length)return null;
+  var opts=traps.map(function(t){return{id:t.key,label:"Ativar "+cardOf(t).name}});
+  opts.push({id:"none",label:"Não ativar nada"});
+  var choice=await askDefender(defender,"Ataque a caminho!",
+    P(attackerOwner).name+" atacou com "+cardOf(attacker).name+" (ATK "+effAtk(attackerOwner,attacker)+"). Ativar uma Armadilha?",opts,function(){
+      var atk=effAtk(attackerOwner,attacker);
+      var atkMonsters=monstersOf(attackerOwner).filter(function(m){return !m.faceDown&&m.pos==="atk"});
+      var pick=traps.find(function(t){return t.key==="mirror"&&(atkMonsters.length>=2||atk>=2000||S.difficulty==="hard")})
+        ||traps.find(function(t){return t.key==="cylinder"&&atk>=1400})
+        ||traps.find(function(t){return t.key==="sakuretsuArmor"&&atk>=1500})
+        ||traps.find(function(t){return t.key==="dimensionalPrison"&&atk>=1500})
+        ||traps.find(function(t){return t.key==="compulsory"&&atk>=1800})
+        ||traps.find(function(t){return t.key==="negate"&&(atk>=1700||S.difficulty!=="easy")})
+        ||null;
+      if(S.difficulty==="easy"&&Math.random()<.35)pick=null;
+      return pick?pick.key:"none";
+    });
+  var chosen=traps.find(function(t){return t.key===choice})||null;
+  if(!chosen)return null;
+  chosen.faceDown=false;render();
+  banner(cardOf(chosen).name.toUpperCase()+"!",P(defender).name+" ativou a Armadilha",1350);
+  beep(340,.3,"square");
+  log("🪤 "+P(defender).name+" ativou "+cardOf(chosen).name+"!");
+  await sleep(950);
+  var result={negated:true,endBattle:false};
+  if(chosen.key==="solemnJudgment"){
+    var pay=Math.floor(P(defender).lp/2);P(defender).lp-=pay;
+    log("⚖ Julgamento Solene: "+P(defender).name+" pagou "+pay+" LP (restam "+Math.max(0,P(defender).lp)+").");
+    destroyMonster(attackerOwner,attacker,"Julgamento Solene");
+  }else if(chosen.key==="mirror"){
+    monstersOf(attackerOwner).filter(function(m){return !m.faceDown&&m.pos==="atk"}).slice()
+      .forEach(function(m){destroyMonster(attackerOwner,m,"Força do Espelho")});
+  }else if(chosen.key==="cylinder"){
+    damage(attackerOwner,effAtk(attackerOwner,attacker),"Cilindro Mágico",false);
+  }else if(chosen.key==="sakuretsuArmor"){
+    destroyMonster(attackerOwner,attacker,"Armadura Sakuretsu");
+  }else if(chosen.key==="dimensionalPrison"){
+    banishMonster(attackerOwner,attacker,"Prisão Dimensional");
+  }else if(chosen.key==="compulsory"){
+    bounceToHand(attackerOwner,attacker,"Dispositivo de Evacuação Compulsória");
+  }else if(chosen.key==="negate"){
+    result.endBattle=true;
+    log("⛔ Ataque negado e Fase de Batalha encerrada!");
+  }else if(cardOf(chosen).custom){
+    var res=await askDefender(defender,"Resolução manual",
+      "O efeito de "+cardOf(chosen).name+" não é automatizado. Como resolver contra "+cardOf(attacker).name+"?",
+      [{id:"destroy",label:"Destruir o atacante"},{id:"banish",label:"Banir o atacante"},
+       {id:"bounce",label:"Devolver o atacante à mão"},{id:"negate",label:"Negar o ataque"},
+       {id:"none",label:"Sem efeito (só anunciar)"}],
+      function(){return "destroy"});
+    if(res==="destroy")destroyMonster(attackerOwner,attacker,cardOf(chosen).name+" (manual)");
+    else if(res==="banish")banishMonster(attackerOwner,attacker,cardOf(chosen).name+" (manual)");
+    else if(res==="bounce")bounceToHand(attackerOwner,attacker,cardOf(chosen).name+" (manual)");
+    else if(res==="negate")log("⛔ Ataque negado por "+cardOf(chosen).name+" (manual).");
+    else{log("🪤 "+cardOf(chosen).name+" foi ativada sem efeito automático (combinado no registro).");result=null;}
+  }
+  sendToGy(defender,chosen);render();
+  await sleep(450);
+  checkWin();
+  return result;
+}
+async function resolveAttack(attackerOwner,attacker,target){
+  var defender=oppOf(attackerOwner);
+  attacker.attacked=true;
+  log("⚔ "+cardOf(attacker).name+" de "+P(attackerOwner).name+" declarou ataque"
+    +(target?" contra "+(target.faceDown?"um monstro virado para baixo":cardOf(target).name)+"!":" direto!"));
+  beep(600,.15,"square");render();
+  await sleep(550);
+  var trap=await attackTraps(attackerOwner,attacker);
+  if(trap){
+    if(trap.endBattle)S.battleEnded=true;
+    render();return;
+  }
+  if(P(attackerOwner).monsters.indexOf(attacker)<0)return;
+  var atk=effAtk(attackerOwner,attacker);
+  if(!target){
+    banner("ATAQUE DIRETO!",cardOf(attacker).name+" · "+atk+" de dano",1050);
+    await sleep(650);
+    damage(defender,atk,"ataque direto de "+cardOf(attacker).name,true);
+    return;
+  }
+  var wasFaceDown=target.faceDown;
+  if(wasFaceDown){target.faceDown=false;log("👀 Era "+cardOf(target).name+"!");render();await sleep(600)}
+  target.hit=true;attacker.hit=true;render();
+  await sleep(420);
+  target.hit=false;attacker.hit=false;
+  if(target.pos==="atk"){
+    var dAtk=effAtk(defender,target);
+    if(atk>dAtk){
+      if(target.key!=="marshmallon")destroyMonster(defender,target,"batalha");
+      else log("☁ Marshmallon não pode ser destruído em batalha!");
+      damage(defender,atk-dAtk,"batalha",true);
+    }else if(atk<dAtk){
+      if(attacker.key!=="marshmallon")destroyMonster(attackerOwner,attacker,"batalha");
+      else log("☁ Marshmallon não pode ser destruído em batalha!");
+      damage(attackerOwner,dAtk-atk,"batalha",true);
+    }else{
+      if(attacker.key!=="marshmallon")destroyMonster(attackerOwner,attacker,"empate de ATK");
+      if(target.key!=="marshmallon")destroyMonster(defender,target,"empate de ATK");
+      log("⚖ ATKs iguais: os dois monstros caem.");
+    }
+  }else{
+    var dDef=effDef(defender,target);
+    if(atk>dDef){
+      if(target.key!=="marshmallon")destroyMonster(defender,target,"batalha");
+      else log("☁ Marshmallon não pode ser destruído em batalha!");
+      if(P(attackerOwner).spells.some(function(x){return x&&x.key==="piercing"&&!x.faceDown})&&cardOf(attacker).kind==="Normal"){
+        log("🗡 Dano perfurante do Perfurando a Escuridão!");
+        damage(defender,atk-dDef,"dano perfurante",true);
+      }
+    }else if(atk<dDef){
+      log("🛡 Defesa maior! "+P(attackerOwner).name+" leva a diferença.");
+      damage(attackerOwner,dDef-atk,"defesa maior",true);
+    }else log("🛡 ATK igual à DEF: nada acontece.");
+  }
+  if(wasFaceDown&&target.key==="manEater"&&P(attackerOwner).monsters.indexOf(attacker)>=0){
+    await sleep(400);
+    log("✂ Efeito do Inseto Devorador de Homens!");
+    banner("INSETO DEVORADOR!","O atacante foi devorado",1100);
+    destroyMonster(attackerOwner,attacker,"efeito do Inseto Devorador de Homens");
+  }
+  render();
+}
+async function endTurn(){
+  if(S.winner!==null)return;
+  S.busy=true;S.phase="end";S.selected=null;S.attackerUid=null;S.targeting=null;render();
+  log("— "+P(S.turn).name+" encerrou o turno. —","sys");
+  await sleep(500);
+  // monstros roubados voltam
+  [0,1].forEach(function(pi){
+    monstersOf(pi).slice().forEach(function(m){
+      if(m.stolenFrom!==null&&m.stolenFrom!==undefined&&m.stolenFrom!==pi){
+        var home=m.stolenFrom;m.stolenFrom=null;
+        P(pi).monsters[P(pi).monsters.indexOf(m)]=null;
+        var z=emptyZone(P(home).monsters);
+        if(z>=0){P(home).monsters[z]=m;log("♥ "+cardOf(m).name+" voltou para "+P(home).name+".")}
+        else{P(home).gy.push(m);log("♥ "+cardOf(m).name+" não tinha para onde voltar e foi ao Cemitério.")}
+      }
+    });
+  });
+  // espadas: desconta ao fim do turno de quem estava bloqueado
+  var foe=oppOf(S.turn);
+  P(foe).spells.slice().forEach(function(s){
+    if(s&&s.key==="swords"&&!s.faceDown){
+      s.swordsLeft=(s.swordsLeft||2)-1;
+      if(s.swordsLeft<=0){sendToGy(foe,s);log("✦ As Espadas da Luz Reveladora se dissiparam.")}
+      else log("✦ Espadas da Luz: resta 1 turno de bloqueio.");
+    }
+  });
+  [0,1].forEach(function(pi){monstersOf(pi).forEach(function(m){m.tempBonus=0})});
+  S.seq++;
+  S.turn=foe;
+  if(S.turn===S.firstPlayer)S.turnCount++;
+  render();
+  beginTurn(false);
+}
+
+/* ============ IA ============ */
+function aiPlayableSummons(){
+  var p=P(1),mine=monstersOf(1),opts=[];
+  p.hand.forEach(function(i){
+    var c=cardOf(i);if(c.type!=="monster")return;
+    if(c.key==="cyberDragon"&&mine.length===0&&monstersOf(0).length>0)
+      opts.push({inst:i,special:true,tributes:[],score:c.atk});
+    var need=tributeNeeded(c);
+    if(mine.length>=need&&(mine.length<3||need>0)){
+      var trib=pickTributes(1,need);
+      var tribVal=trib.reduce(function(s,t){return s+effAtk(1,t)},0);
+      var score=c.atk-(need?tribVal*.72:0);
+      if(need&&c.atk<=Math.max.apply(null,trib.map(function(t){return effAtk(1,t)}).concat([0]))&&mine.length<3)score-=900;
+      opts.push({inst:i,special:false,tributes:trib,score:score});
+    }
+  });
+  return opts.sort(function(a,b){return b.score-a.score});
+}
+async function aiUseSpells(){
+  var guard=0;
+  while(guard++<6&&S.winner===null){
+    var p=P(1),acted=false;
+    var spells=p.hand.filter(function(i){return cardOf(i).type==="spell"});
+    for(var s=0;s<spells.length;s++){
+      var i=spells[s],use=false;
+      if(!spellUsable(1,i).ok)continue;
+      switch(i.key){
+        case "pot":use=true;break;
+        case "reborn":use=P(1).gy.some(function(g){return cardOf(g).type==="monster"&&cardOf(g).atk>=1900});break;
+        case "raigeki":use=monstersOf(0).length>=1&&monstersOf(0).some(function(m){return effAtk(0,m)>=1500});break;
+        case "darkHole":use=monstersOf(0).length>monstersOf(1).length&&monstersOf(0).some(function(m){return effAtk(0,m)>=1700});break;
+        case "fissure":use=monstersOf(0).some(function(m){return !m.faceDown&&effAtk(0,m)>=1500});break;
+        case "changeHeart":use=monstersOf(0).some(function(m){return !m.faceDown&&effAtk(0,m)>=1600});break;
+        case "axe":use=monstersOf(1).some(function(m){return !m.faceDown});break;
+        case "swords":use=monstersOf(0).some(function(m){return effAtk(0,m)>=1800})&&!monstersOf(1).some(function(m){return effAtk(1,m)>=2000});break;
+      }
+      if(use){await activateSpell(1,i);acted=true;break}
+    }
+    if(!acted)break;
+  }
+}
+async function aiSetCards(){
+  var p=P(1);
+  var toSet=p.hand.filter(function(i){return cardOf(i).type==="trap"});
+  for(var k=0;k<toSet.length;k++){
+    if(emptyZone(p.spells)>=0){setCard(1,toSet[k]);await sleep(480)}
+  }
+}
+async function aiSummonPhase(){
+  var opts=aiPlayableSummons();
+  if(!opts.length)return;
+  var pick=opts[0];
+  if(S.difficulty==="easy"&&opts.length>1&&Math.random()<.4)pick=opts[opts.length-1];
+  var c=cardOf(pick.inst);
+  var playerBest=monstersOf(0).reduce(function(m,x){return Math.max(m,effAtk(0,x))},0);
+  var setDefense=!pick.special&&c.def>=1900&&c.atk<1300;
+  if(!pick.special&&c.key==="manEater")setDefense=true;
+  if(!pick.special&&c.atk<playerBest&&c.def>c.atk&&playerBest>=1900&&c.key!=="marshmallon")setDefense=true;
+  if(pick.special)await summonMonster(1,pick.inst,"atk",[],true);
+  else await summonMonster(1,pick.inst,setDefense?"def":"atk",pick.tributes,false);
+}
+async function aiTurn(){
+  S.busy=true;render();
+  await sleep(700);
+  if(S.winner!==null)return;
+  await aiUseSpells();if(S.winner!==null)return;
+  await aiSummonPhase();if(S.winner!==null)return;
+  await aiUseSpells();if(S.winner!==null)return;
+  await aiSetCards();
+  // janela para a Navegação do Mago do jogador antes da Batalha do rival
+  var nav=P(0).spells.find(function(x){return x&&x.key==="navigation"&&x.faceDown&&x.setSeq<S.seq});
+  if(nav&&trapUsable(0,nav).ok&&S.winner===null){
+    var navChoice=await showChoice("Navegação do Mago!",
+      P(1).name+" vai entrar na Fase de Batalha. Ativar Navegação do Mago e Invocar o Mago Negro + um Mago das Trevas agora?",
+      [{id:"yes",label:"🧭 Ativar Navegação do Mago"},{id:"no",label:"Guardar para depois"}]);
+    if(navChoice==="yes")await activateTrap(0,nav);
+    if(S.winner!==null)return;
+  }
+  // Battle
+  var canBattle=!(S.turnCount===1&&S.firstPlayer===1)&&!swordsBlock(1);
+  S.phase="battle";render();
+  if(canBattle){
+    banner("FASE DE BATALHA",P(1).name+" vai atacar",900);await sleep(850);
+    var attackers=monstersOf(1).filter(function(m){return !m.faceDown&&m.pos==="atk"&&!m.attacked})
+      .sort(function(a,b){return effAtk(1,b)-effAtk(1,a)});
+    for(var a=0;a<attackers.length;a++){
+      if(S.winner!==null||S.battleEnded)return finishAiTurn();
+      var atkM=attackers[a];
+      if(P(1).monsters.indexOf(atkM)<0||atkM.attacked)continue;
+      var atk=effAtk(1,atkM),targets=monstersOf(0),target=null,go=false;
+      if(!targets.length){go=true;target=null}
+      else{
+        var scored=targets.map(function(t){
+          var val,ok=false;
+          if(t.faceDown){val=600;ok=atk>=1400}
+          else if(t.pos==="atk"){val=1000+(atk-effAtk(0,t));ok=atk>effAtk(0,t)&&t.key!=="marshmallon"}
+          else{val=800;ok=atk>effDef(0,t)&&t.key!=="marshmallon"}
+          return{t:t,val:val,ok:ok};
+        }).filter(function(x){return x.ok}).sort(function(x,y){return y.val-x.val});
+        if(scored.length){go=true;target=scored[0].t}
+        else if(S.difficulty==="easy"&&Math.random()<.3){go=true;target=targets[0]}
+      }
+      if(go)await resolveAttack(1,atkM,target);
+      await sleep(420);
+    }
+  }else if(swordsBlock(1))log("✦ "+P(1).name+" não pode atacar por causa das Espadas da Luz.");
+  finishAiTurn();
+}
+async function finishAiTurn(){
+  if(S.winner!==null)return;
+  S.phase="main2";render();await sleep(550);
+  await aiSetCards();
+  if(S.winner!==null)return;
+  endTurn();
+}
+
+/* ============ interação do jogador ============ */
+async function humanAction(act,btn){
+  if(!S.selected&&act!=="close")return;
+  var f=S.selected?findInst(S.selected.uid):null;
+  if(act==="close"){S.selected=null;render();return}
+  if(!f)return;
+  var i=f.inst;
+  S.busy=true;render();
+  try{
+    if(act==="summonAtk"||act==="summonDef"){
+      var need=tributeNeeded(cardOf(i));
+      S.selected=null;
+      await summonMonster(MY,i,act==="summonAtk"?"atk":"def",pickTributes(MY,need),false);
+    }else if(act==="specialSummon"){
+      S.selected=null;await summonMonster(MY,i,"atk",[],true);
+    }else if(act==="apprenticeSummon"){
+      var discard=P(MY).hand.filter(function(h){return h.uid!==i.uid})
+        .sort(function(a,b){return (cardOf(a).type==="monster"?cardOf(a).atk:900)-(cardOf(b).type==="monster"?cardOf(b).atk:900)})[0];
+      if(discard){P(MY).hand.splice(P(MY).hand.indexOf(discard),1);P(MY).gy.push(discard);
+        log("🪄 Você descartou "+cardOf(discard).name+" para Invocar a Maga Aprendiz.");}
+      S.selected=null;await summonMonster(MY,i,"atk",[],true);
+    }else if(act==="activateTrap"){
+      S.selected=null;await activateTrap(MY,i);
+    }else if(act==="robeEffect"){
+      var disc=P(MY).hand.find(function(h){var t=cardOf(h).type;return t==="spell"||t==="trap"});
+      if(disc){P(MY).hand.splice(P(MY).hand.indexOf(disc),1);P(MY).gy.push(disc);
+        log("🧥 Você descartou "+cardOf(disc).name+".");}
+      P(MY).monsters[P(MY).monsters.indexOf(i)]=null;i.faceDown=false;P(MY).gy.push(i);
+      log("🧥 Túnica do Mago foi tributada.");
+      var dmR=null;
+      var diR=P(MY).deck.findIndex(function(d){return d.key==="darkMagician"});
+      if(diR>=0)dmR=P(MY).deck.splice(diR,1)[0];
+      else{var hiR=P(MY).hand.findIndex(function(h){return h.key==="darkMagician"});
+        if(hiR>=0)dmR=P(MY).hand.splice(hiR,1)[0];}
+      S.selected=null;
+      if(dmR&&emptyZone(P(MY).monsters)>=0){
+        dmR.pos="atk";dmR.faceDown=false;dmR.attacked=false;dmR.summonedSeq=S.seq;dmR.changedSeq=S.seq;dmR.justSummoned=true;
+        P(MY).monsters[emptyZone(P(MY).monsters)]=dmR;
+        banner("MAGO NEGRO!","Invocado pela Túnica do Mago",1200);beep(740,.2);render();
+        setTimeout(function(){dmR.justSummoned=false;render()},500);
+        await sleep(550);await afterSummon(MY,dmR);
+      }
+      shuffle(P(MY).deck);
+    }else if(act==="chocolateEffect"){
+      i.effectUsedSeq=S.seq;
+      var disc2=P(MY).hand.filter(function(h){return cardOf(h).type==="monster"})
+        .sort(function(a,b){return cardOf(a).atk-cardOf(b).atk})[0];
+      if(disc2){P(MY).hand.splice(P(MY).hand.indexOf(disc2),1);P(MY).gy.push(disc2);
+        log("🍫 Pequena Maga Chocolate: você descartou "+cardOf(disc2).name+" e comprou 1 carta.");
+        if(!drawCards(MY,1))endDuel(OPP(),"Você ficou sem cartas no Deck.");}
+      S.selected=null;render();await sleep(320);
+    }else if(act==="lemonEffect"){
+      i.effectUsedSeq=S.seq;
+      var lv=monstersOf(OPP()).filter(function(m){return !m.faceDown})
+        .sort(function(a,b){return effAtk(OPP(),b)-effAtk(OPP(),a)})[0];
+      if(lv){var cut=Math.floor(effAtk(OPP(),lv)/2);lv.tempBonus=(lv.tempBonus||0)-cut;
+        log("🍋 Pequena Maga Limão azedou "+cardOf(lv).name+": ATK agora "+effAtk(OPP(),lv)+" até o fim do turno.");
+        banner("AZEDOU!",cardOf(lv).name+" · ATK "+effAtk(OPP(),lv),1100);}
+      S.selected=null;render();await sleep(400);
+    }else if(act==="dragoonEffect"){
+      i.effectUsedSeq=S.seq;S.selected=null;
+      var dv2=monstersOf(OPP()).slice().sort(function(a,b){return effAtk(OPP(),b)-effAtk(OPP(),a)})[0];
+      if(dv2){
+        var burn=dv2.faceDown?0:effAtk(OPP(),dv2);
+        banner("DRAGOON!",cardOf(dv2).name+" destruído"+(burn?" · "+burn+" de dano":""),1250);
+        log("♞ Efeito do Dragoon destruiu "+cardOf(dv2).name+"!");
+        await sleep(700);
+        destroyMonster(OPP(),dv2,"efeito do Dragoon");
+        if(burn)damage(OPP(),burn,"efeito do Dragoon",false);
+      }
+      render();await sleep(320);
+    }else if(act==="activateSpell"||act==="activateSetSpell"){
+      if(i.key==="axe"&&monstersOf(MY).filter(function(m){return !m.faceDown}).length>1){
+        S.targeting={mode:"equip",spellUid:i.uid,hint:"Toque no seu monstro que vai equipar o Machado"};
+        S.selected=null;S.busy=false;render();return;
+      }
+      if(i.key==="changeHeart"&&monstersOf(OPP()).filter(function(m){return !m.faceDown}).length>1){
+        S.targeting={mode:"steal",spellUid:i.uid,hint:"Toque no monstro do rival que vai mudar de coração"};
+        S.selected=null;S.busy=false;render();return;
+      }
+      S.selected=null;await activateSpell(MY,i);
+    }else if(act==="rebornPick"){
+      S.selected=null;await activateSpell(MY,i,Number(btn.dataset.uid));
+    }else if(act==="setSpell"||act==="setTrap"){
+      setCard(0,i);S.selected=null;await sleep(300);
+    }else if(act==="flipSummon"){
+      i.faceDown=false;i.pos="atk";i.changedSeq=S.seq;
+      log("🔄 "+P(MY).name+" virou "+cardOf(i).name+" para Ataque!");
+      beep(700,.15);S.selected=null;render();await sleep(450);
+      if(i.key==="manEater"){
+        var victim=monstersOf(OPP()).slice().sort(function(a,b){return effAtk(OPP(),b)-effAtk(OPP(),a)})[0];
+        if(victim){banner("INSETO DEVORADOR!",cardOf(victim).name+" foi devorado",1100);destroyMonster(OPP(),victim,"efeito do Inseto Devorador de Homens")}
+      }
+      await maybeTrapHole(MY,i);
+    }else if(act==="changePos"){
+      i.pos=i.pos==="atk"?"def":"atk";i.changedSeq=S.seq;
+      log("🔄 "+cardOf(i).name+" mudou para posição de "+(i.pos==="atk"?"Ataque":"Defesa")+".");
+      S.selected=null;render();await sleep(300);
+    }else if(act==="timeWizard"){
+      i.effectUsedSeq=S.seq;S.selected=null;
+      var heads=Math.random()<.5;
+      banner(heads?"🪙 CARA!":"🪙 COROA!",heads?"O tempo avança mil anos…":"O tempo volta contra você…",1400);
+      log("🕰 Mago do Tempo jogou a moeda: "+(heads?"CARA":"COROA")+"!");
+      beep(heads?990:240,.3);await sleep(1300);
+      if(heads)monstersOf(OPP()).slice().forEach(function(m){destroyMonster(OPP(),m,"Mago do Tempo")});
+      else{
+        var total=monstersOf(MY).reduce(function(s,m){return s+effAtk(MY,m)},0);
+        monstersOf(MY).slice().forEach(function(m){destroyMonster(MY,m,"Mago do Tempo")});
+        damage(MY,Math.floor(total/2),"Mago do Tempo",false);
+      }
+    }else if(act==="declareAttack"){
+      S.attackerUid=i.uid;S.selected=null;
+      S.targeting={mode:"attack",hint:monstersOf(OPP()).length?"Toque no monstro do rival para atacar":"Toque em ATAQUE DIRETO!"};
+      S.busy=false;render();return;
+    }
+  }finally{
+    if(S.winner===null&&S.turn===MY)S.busy=false;
+    render();
+  }
+}
+document.addEventListener("click",async function(ev){
+  var modalBtn=ev.target.closest("[data-modal]");
+  if(modalBtn){
+    if(modalBtn.dataset.modal==="rematch"){hideModal();if(MODE==="online")requestRematch();else startDuel()}
+    if(modalBtn.dataset.modal==="menu"){hideModal();if(MODE==="online")leaveRoom();$("startOverlay").classList.add("show")}
+    if(modalBtn.dataset.modal==="close")hideModal();
+    if(modalBtn.dataset.modal==="openBuilder"){hideModal();openBuilder()}
+    return;
+  }
+  var xyzBtn=ev.target.closest("[data-extra-summon]");
+  if(xyzBtn&&S&&canAct()&&(S.phase==="main1"||S.phase==="main2")){
+    var exKey=xyzBtn.dataset.extraSummon;
+    var exInst=P(MY).extra.find(function(e){return e.key===exKey});
+    var mats=extraMaterials(MY,exKey);
+    if(exInst&&mats&&mats.length){
+      hideModal();S.busy=true;render();
+      mats.forEach(function(m){P(MY).monsters[P(MY).monsters.indexOf(m)]=null;m.faceDown=false;m.equipBonus=0;P(MY).gy.push(m);
+        log("⬛ Material do Extra: "+cardOf(m).name+".")});
+      P(MY).extra.splice(P(MY).extra.indexOf(exInst),1);
+      exInst.pos="atk";exInst.faceDown=false;exInst.attacked=false;exInst.summonedSeq=S.seq;exInst.changedSeq=S.seq;exInst.justSummoned=true;
+      P(MY).monsters[emptyZone(P(MY).monsters)]=exInst;
+      banner(cardOf(exInst).name.toUpperCase()+"!","Invocação-"+cardOf(exInst).kind+" de "+P(MY).name,1350);beep(880,.25);
+      log("⬛ Invocação-"+cardOf(exInst).kind+": "+cardOf(exInst).name+"!");
+      render();setTimeout(function(){exInst.justSummoned=false;render()},550);
+      await sleep(650);await afterSummon(MY,exInst);await maybeTrapHole(MY,exInst);
+      if(S.winner===null&&S.turn===MY)S.busy=false;
+      render();
+    }
+    return;
+  }
+  var extraBtn=ev.target.closest("[data-extra]");
+  if(extraBtn&&S){showExtra(Number(extraBtn.dataset.extra));return}
+  var gyBtn=ev.target.closest("[data-gy]");
+  if(gyBtn&&S){
+    var pi=Number(gyBtn.dataset.gy);
+    showModal("<h2>Cemitério de "+esc(P(pi).name)+"</h2>"
+      +(P(pi).gy.length?'<div class="gy-list">'+P(pi).gy.map(function(g){return"<div>"+esc(cardOf(g).name)+"</div>"}).join("")+"</div>"
+        :"<p>Nenhuma carta aqui ainda.</p>")
+      +'<button class="btn primary" data-modal="close">Fechar</button>');
+    return;
+  }
+  var ctl=ev.target.closest("[data-ctl]");
+  if(ctl&&S){
+    var a=ctl.dataset.ctl;
+    if(a==="rematch"){if(MODE==="online")requestRematch();else startDuel()}
+    else if(a==="menu"){if(MODE==="online")leaveRoom();$("startOverlay").classList.add("show")}
+    else if(a==="cancelTarget"){S.targeting=null;S.attackerUid=null;render()}
+    else if(canAct()&&a==="battle"){
+      S.selected=null;
+      if(MODE==="online"){
+        var nav=P(OPP()).spells.find(function(x){return x&&x.key==="navigation"&&x.faceDown&&x.setSeq<S.seq});
+        if(nav&&trapUsable(OPP(),nav).ok&&S.winner===null){
+          S.busy=true;render();
+          var navChoice=await askDefender(OPP(),"Navegação do Mago!",
+            P(MY).name+" vai entrar na Fase de Batalha. Ativar Navegação do Mago e Invocar o Mago Negro + um Mago das Trevas agora?",
+            [{id:"yes",label:"🧭 Ativar Navegação do Mago"},{id:"no",label:"Guardar para depois"}],null);
+          if(navChoice==="yes")await activateTrap(OPP(),nav);
+          S.busy=false;
+          if(S.winner!==null){render();return}
+        }
+      }
+      S.phase="battle";NET.dirty=true;log("⚔ "+P(MY).name+" entrou na Fase de Batalha.","sys");
+      banner("FASE DE BATALHA","Escolha quem ataca",900);beep(560,.15,"square");render();
+    }
+    else if(canAct()&&a==="main2"){S.phase="main2";S.targeting=null;S.attackerUid=null;NET.dirty=true;log("Main Phase 2 de "+P(MY).name+".","sys");render()}
+    else if(canAct()&&a==="skill"){S.busy=true;render();await useSkill();if(S.winner===null&&S.turn===MY)S.busy=false;render()}
+    else if(canAct()&&a==="end"){endTurn()}
+    return;
+  }
+  var actBtn=ev.target.closest("[data-act]");
+  if(actBtn&&canAct()){humanAction(actBtn.dataset.act,actBtn);return}
+  var direct=ev.target.closest("[data-direct]");
+  if(direct&&S&&S.targeting&&S.targeting.mode==="attack"&&canAct()){
+    var atkF=findInst(S.attackerUid);
+    S.targeting=null;S.attackerUid=null;S.busy=true;render();
+    if(atkF)await resolveAttack(MY,atkF.inst,null);
+    if(S.winner===null)S.busy=false;
+    render();return;
+  }
+  var cardEl=ev.target.closest("[data-card]");
+  if(cardEl&&S){
+    var f=findInst(Number(cardEl.dataset.card));
+    if(!f)return;
+    if(S.targeting&&canAct()&&isTargetable(f.owner,f.inst)){
+      var t=S.targeting;S.targeting=null;S.busy=true;render();
+      if(t.mode==="attack"){
+        var af=findInst(S.attackerUid);S.attackerUid=null;
+        if(af)await resolveAttack(MY,af.inst,f.inst);
+      }else if(t.mode==="equip"||t.mode==="steal"){
+        var sf=findInst(t.spellUid);
+        if(sf)await activateSpell(MY,sf.inst,f.inst.uid);
+      }
+      if(S.winner===null&&S.turn===MY)S.busy=false;
+      render();return;
+    }
+    if(f.inst.faceDown&&f.owner===OPP()){
+      banner("CARTA BAIXADA","O rival esconde alguma coisa…",900);return;
+    }
+    S.selected={uid:f.inst.uid};
+    beep(500,.06);
+    render();
+    $("detail").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+});
+
+/* ============ modal / escolha ============ */
+function showModal(html){$("modalSheet").innerHTML=html;$("modalOverlay").classList.add("show")}
+function hideModal(){$("modalOverlay").classList.remove("show")}
+function showChoice(title,text,options){
+  return new Promise(function(resolve){
+    showModal("<h2>"+esc(title)+"</h2><p>"+esc(text)+'</p><div class="choice-list">'
+      +options.map(function(o){return '<button class="btn '+(o.id==="none"||o.id==="no"?"":"primary")+'" data-choice="'+esc(o.id)+'">'+esc(o.label)+"</button>"}).join("")
+      +"</div>");
+    var sheet=$("modalSheet");
+    function handler(ev){
+      var b=ev.target.closest("[data-choice]");if(!b)return;
+      sheet.removeEventListener("click",handler);
+      hideModal();resolve(b.dataset.choice);
+    }
+    sheet.addEventListener("click",handler);
+  });
+}
+function deckListHTML(){
+  function row(k){
+    var c=CARDS[k];
+    var info=c.type==="monster"?("Nv "+c.lv+" · "+(k==="slifer"?"ATK ?":c.atk+"/"+c.def)):c.kind;
+    return "<div><span>"+esc(c.glyph)+" "+esc(c.name)+"</span><b>"+esc(info)+"</b></div>";
+  }
+  var counts={};PLAYER_DECK.forEach(function(k){counts[k]=(counts[k]||0)+1});
+  var seen={};
+  var main=PLAYER_DECK.filter(function(k){if(seen[k])return false;seen[k]=1;return true})
+    .map(function(k){return row(k).replace("</span>","</span>"+(counts[k]>1?" ×"+counts[k]:""))}).join("");
+  return '<h2>Seu deck de Mago Negro</h2>'
+    +'<p>Habilidade: <strong>✦ Sacar o Destino: Magia Negra</strong> — 1× por duelo, pegue 1 carta de Magia Negra do Deck.</p>'
+    +'<div class="deck-list"><h3>Deck Principal · 30 cartas</h3>'+main
+    +'<h3>Deck Adicional (Extra) · 6 cartas</h3>'+EXTRA_DECK.map(row).join("")+'</div>'
+    +'<p style="font-size:13.5px;color:var(--muted)">Lista montada dos seus prints do Duel Links. Efeitos simplificados para o app; fusões pedem Mago Negro + parceiro, e o Mago de Ébano pede 2 Magos de Nível 7 em campo.</p>'
+    +'<button class="btn primary" data-modal="close">Fechar</button>';
+}
+function extraMaterials(owner,key){
+  var c=CARDS[key];if(!c)return null;
+  var mine=monstersOf(owner).filter(function(m){return !m.faceDown});
+  if(key==="ebonIllusion"){
+    var mags=mine.filter(function(m){return cardOf(m).lv===7&&cardOf(m).race==="Mago"});
+    return mags.length>=2?mags.slice(0,2):null;
+  }
+  if(c.kind==="Xyz"){
+    var same=mine.filter(function(m){return cardOf(m).lv===c.lv});
+    return same.length>=2?same.slice().sort(function(x,y){return effAtk(owner,x)-effAtk(owner,y)}).slice(0,2):null;
+  }
+  if(c.kind==="Sincro"){
+    var tuners=mine.filter(function(m){return cardOf(m).tuner});
+    for(var t=0;t<tuners.length;t++){
+      var partner=mine.find(function(m){return m.uid!==tuners[t].uid&&cardOf(m).lv+cardOf(tuners[t]).lv===c.lv});
+      if(partner)return[tuners[t],partner];
+    }
+    return null;
+  }
+  if(c.kind==="Link"){
+    var need=c.lv||2;
+    return mine.length>=need?mine.slice().sort(function(x,y){return effAtk(owner,x)-effAtk(owner,y)}).slice(0,need):null;
+  }
+  return null;
+}
+function showExtra(owner){
+  if(owner===undefined)owner=MY;
+  var mine=owner===MY;
+  showModal('<h2>Extra Deck de '+esc(P(owner).name)+' · '+P(owner).extra.length+' cartas</h2>'
+    +(P(owner).extra.length?'<div class="deck-list">'+P(owner).extra.map(function(e){
+        var c=cardOf(e);
+        return "<div><span>"+esc(c.glyph)+" "+esc(c.name)+"</span><b>"+esc(c.kind)+" · Nv "+c.lv+" · "+c.atk+"/"+c.def+"</b></div>";
+      }).join("")+"</div>"
+      :"<p>Extra Deck vazio"+(mine?" — tudo já foi Invocado ou o deck não tem Extra.":".")+"</p>")
+    +'<p>Fusões entram com <strong>Polimerização</strong>, <strong>Segredos da Magia Negra</strong>, <strong>Fusão Magicalizada</strong> ou <strong>Fusão dos Olhos Vermelhos</strong>. Xyz pede 2 monstros do mesmo Nível do Rank; Sincro pede Regulador + parceiro somando o Nível; Link pede monstros em campo.</p>'
+    +(mine?P(MY).extra.filter(function(e){return ["Xyz","Sincro","Link"].indexOf(cardOf(e).kind)>=0}).map(function(e){
+        var mats=extraMaterials(MY,e.key);
+        var can=canAct()&&(S.phase==="main1"||S.phase==="main2")&&mats;
+        return '<button class="btn primary" data-extra-summon="'+esc(e.key)+'" '+(can?"":"disabled")+'>⬛ Invocar '+esc(cardOf(e).name)
+          +(mats?" (materiais: "+mats.map(function(m){return esc(cardOf(m).name)}).join(" + ")+")":" — sem materiais em campo")+'</button>';
+      }).join(""):"")
+    +'<button class="btn" data-modal="close">Fechar</button>');
+}
+function showRules(){
+  showModal('<h2>Como jogar</h2><ul class="rules">'
+    +'<li><strong>Objetivo:</strong> zerar os 4000 LP do rival (ou fazer o Deck dele acabar).</li>'
+    +'<li><strong>Formato rápido:</strong> mão de 4 cartas, 3 zonas de monstro e 3 de Magia/Armadilha. Quem começa não compra nem ataca no 1º turno.</li>'
+    +'<li><strong>Fases:</strong> Compra → Standby → Main 1 → Battle → Main 2 → End. Use os botões para avançar.</li>'
+    +'<li><strong>Invocar:</strong> 1 Invocação Normal por turno. Nível 5–6 pede 1 tributo; nível 7+ pede 2 (o app tributa seus monstros mais fracos e avisa antes).</li>'
+    +'<li><strong>Atacar:</strong> na Battle Phase, toque no seu monstro em Ataque e depois no alvo. Sem monstros do rival = ataque direto nos LP.</li>'
+    +'<li><strong>Batalha:</strong> ATK maior destrói o menor e a diferença vira dano. Contra Defesa, só destrói se ATK &gt; DEF; se ATK &lt; DEF, você leva a diferença.</li>'
+    +'<li><strong>Armadilhas:</strong> baixe viradas para baixo; elas ativam na jogada do rival (não no turno em que foram baixadas). Jinzo em campo bloqueia Armadilhas.</li>'
+    +'<li><strong>Seu deck:</strong> Mago Negro do Duel Links — 30 cartas + 6 no Extra. Toque em EXTRA na sua barra para ver as fusões/Xyz.</li>'
+    +'<li><strong>Habilidade:</strong> Sacar o Destino: Magia Negra, 1× por duelo na sua Main Phase: pegue Mago Negro, Círculo, Navegação ou Pequena Maga Negra do Deck.</li>'
+    +'<li><strong>Combo clássico:</strong> baixe a Navegação do Mago, ative no turno seguinte (ou antes da Batalha do rival) para trazer Mago Negro + Pequena Maga; com o Círculo em campo, Invocar o Mago Negro bane o monstro mais forte do rival.</li>'
+    +'<li><strong>Fusões:</strong> Segredos da Magia Negra / Fusão Magicalizada / Fusão dos Olhos Vermelhos fundem Mago Negro + parceiro. O Mago de Ébano (Xyz) pede 2 Magos de Nível 7 em campo. Slifer pede 3 tributos e seu ATK é 1000 × cartas na mão.</li>'
+    +'<li><strong>Com sua amiga (online):</strong> um cria a sala e manda o código; a outra abre este mesmo app, escolhe o deck dela e entra com o código. Sem conta e sem chamada — cada uma vê o próprio campo embaixo, a mão da outra fica oculta (só a quantidade) e só age quem está no turno. Armadilhas pedem a decisão da defensora na tela dela.</li>'
+    +'<li><strong>Deck próprio:</strong> no montador dá pra buscar cartas pelo nome na API, colar uma lista (uma por linha, com quantidades tipo 3x) e salvar no aparelho. Deck principal de 20 a 30 cartas, Extra opcional até 6. Vale online e contra o computador.</li>'
+    +'<li><strong>Cartas importadas:</strong> entram com nome, nível e ATK/DEF oficiais e arte do app. Efeitos muito específicos que o app ainda não automatiza viram <strong>resolução manual</strong> anunciada no registro, pra vocês resolverem combinando.</li>'
+    +'<li><strong>Conexão:</strong> se cair no meio do duelo, o app tenta reconectar sozinho sem perder o estado. A barra no topo mostra se está conectado, aguardando ou reconectando.</li>'
+    +'</ul><button class="btn primary" data-modal="close">Entendi, bora duelar</button>');
+}
+
+/* ============ decks: presets, salvo e montador ============ */
+var EN_MAP={}, PT_MAP={};
+Object.keys(CARDS).forEach(function(k){
+  if(CARDS[k].en)EN_MAP[normName(CARDS[k].en)]=k;
+  PT_MAP[normName(CARDS[k].name)]=k;
+});
+function sanitizeDef(def){
+  if(!def||typeof def!=="object")return null;
+  var key=String(def.key||"");
+  if(!/^[a-zA-Z0-9_-]{1,48}$/.test(key))return null;
+  var type=["monster","spell","trap"].indexOf(def.type)>=0?def.type:"monster";
+  var attr=["dark","light","fire","water","earth","wind","divine","spell","trap"].indexOf(def.attr)>=0?def.attr:(type==="monster"?"dark":type);
+  function str(v,max){return String(v==null?"":v).slice(0,max)}
+  function num(v,max){var n=Number(v);return isFinite(n)?Math.max(0,Math.min(max,Math.round(n))):0}
+  return{key:key,name:str(def.name||key,80),en:str(def.en||def.name||key,80),type:type,
+    kind:str(def.kind||(type==="monster"?"Efeito":type==="spell"?"Magia":"Armadilha"),40),
+    lv:num(def.lv,12),atk:num(def.atk,10000),def:num(def.def,10000),attr:attr,
+    race:str(def.race||"",40),glyph:str(def.glyph||"✦",4),tuner:!!def.tuner,
+    custom:true,apiId:num(def.apiId,999999999),
+    desc:str(def.desc||"Carta importada. Arte desenhada no app.",400)};
+}
+function registerDef(rawDef){
+  var def=sanitizeDef(rawDef);
+  if(!def)return null;
+  if(!CARDS[def.key]){CARDS[def.key]=def;CUSTOM_DEFS[def.key]=def;
+    if(def.en)EN_MAP[normName(def.en)]=def.key;
+    PT_MAP[normName(def.name)]=def.key;
+  }
+  return def.key;
+}
+function registerDefs(defs){
+  if(!defs)return;
+  Object.keys(defs).forEach(function(k){registerDef(defs[k])});
+}
+function presetDeck(kind){
+  if(kind==="classic")return{name:"Clássico padrão",main:AI_DECKS.normal.slice(),extra:[],skill:false,defs:{}};
+  return{name:"Mago Negro 208",main:PLAYER_DECK.slice(),extra:EXTRA_DECK.slice(),skill:true,defs:{}};
+}
+function validateDeck(main,extra){
+  var errors=[];
+  if(!main||main.length<20)errors.push("Deck principal tem "+(main?main.length:0)+" cartas — precisa de 20 a 30.");
+  if(main&&main.length>30)errors.push("Deck principal tem "+main.length+" cartas — o máximo é 30.");
+  if(extra&&extra.length>6)errors.push("Extra Deck tem "+extra.length+" cartas — o máximo é 6.");
+  var counts={};
+  (main||[]).concat(extra||[]).forEach(function(k){counts[k]=(counts[k]||0)+1});
+  Object.keys(counts).forEach(function(k){
+    if(counts[k]>3)errors.push((CARDS[k]?CARDS[k].name:k)+" está com "+counts[k]+" cópias — o máximo é 3.");
+    if(!CARDS[k])errors.push("Carta desconhecida no deck: "+k+".");
+  });
+  if(main&&!main.some(function(k){return CARDS[k]&&CARDS[k].type==="monster"}))
+    errors.push("O deck precisa de pelo menos 1 monstro.");
+  return errors;
+}
+function loadSavedCustomDeck(){
+  try{
+    var raw=localStorage.getItem("duelo208-custom-deck");
+    if(!raw)return null;
+    var d=JSON.parse(raw);
+    if(d&&Array.isArray(d.main)){
+      registerDefs(d.defs||{});
+      savedCustomDeck={name:d.name||"Meu deck",main:d.main,extra:d.extra||[],skill:!!d.skill,defs:d.defs||{}};
+      return savedCustomDeck;
+    }
+  }catch(e){}
+  return null;
+}
+function updateCustomDeckOption(){
+  var opt=$("customDeckOption");
+  if(savedCustomDeck){
+    opt.textContent="Meu deck salvo: "+savedCustomDeck.name+" ("+savedCustomDeck.main.length+" + "+savedCustomDeck.extra.length+" no Extra)";
+  }else opt.textContent="Meu deck salvo (nenhum ainda — monte um)";
+}
+function getSelectedDeck(){
+  var kind=$("deckSelect").value;
+  if(kind==="custom"){
+    if(!savedCustomDeck){
+      showModal('<h2>Nenhum deck salvo</h2><p>Você ainda não salvou um deck próprio neste aparelho. Abra o montador, monte/importe o deck e toque em <strong>Salvar no aparelho</strong>.</p>'
+        +'<button class="btn primary" data-modal="openBuilder">🛠 Abrir o montador</button><button class="btn" data-modal="close">Fechar</button>');
+      return null;
+    }
+    registerDefs(savedCustomDeck.defs||{});
+    var errors=validateDeck(savedCustomDeck.main,savedCustomDeck.extra);
+    if(errors.length){
+      showModal('<h2>Deck salvo inválido</h2><p>'+errors.map(esc).join("<br>")+'</p>'
+        +'<button class="btn primary" data-modal="openBuilder">🛠 Corrigir no montador</button><button class="btn" data-modal="close">Fechar</button>');
+      return null;
+    }
+    return{name:savedCustomDeck.name,main:savedCustomDeck.main.slice(),extra:savedCustomDeck.extra.slice(),
+           skill:deckSkillAvailable(savedCustomDeck),defs:savedCustomDeck.defs||{}};
+  }
+  return presetDeck(kind);
+}
+function isExtraDef(def){return def&&["Fusão","Xyz","Sincro","Link"].indexOf(def.kind)>=0}
+function defFromApi(api){
+  var known=EN_MAP[normName(api.name)];
+  if(known)return{key:known,def:CARDS[known]};
+  var type="monster",kind="Efeito",attr=(api.attribute||"dark").toLowerCase();
+  var frame=(api.frameType||"").toLowerCase(), apiType=api.type||"";
+  if(frame==="spell"||apiType.indexOf("Spell")>=0){
+    type="spell";attr="spell";
+    kind={"Normal":"Magia","Quick-Play":"Magia Rápida","Continuous":"Magia Contínua","Equip":"Magia de Equipamento","Field":"Magia de Campo","Ritual":"Magia Ritual"}[api.race]||"Magia";
+  }else if(frame==="trap"||apiType.indexOf("Trap")>=0){
+    type="trap";attr="trap";
+    kind={"Normal":"Armadilha","Continuous":"Armadilha Contínua","Counter":"Armadilha de Resposta"}[api.race]||"Armadilha";
+  }else{
+    if(frame==="normal")kind="Normal";
+    else if(frame.indexOf("fusion")>=0)kind="Fusão";
+    else if(frame.indexOf("xyz")>=0)kind="Xyz";
+    else if(frame.indexOf("synchro")>=0)kind="Sincro";
+    else if(frame.indexOf("link")>=0)kind="Link";
+    else if(frame.indexOf("ritual")>=0)kind="Ritual";
+    else if(frame.indexOf("pendulum")>=0)kind="Pêndulo";
+    else kind="Efeito";
+  }
+  var raceMap={Spellcaster:"Mago",Dragon:"Dragão",Warrior:"Guerreiro",Fiend:"Demônio",Fairy:"Fada",
+    Machine:"Máquina",Beast:"Besta","Beast-Warrior":"Guerreiro-Besta","Winged Beast":"Besta Alada",
+    Zombie:"Zumbi",Aqua:"Aqua",Pyro:"Piro",Rock:"Rocha",Plant:"Planta",Insect:"Inseto",
+    Thunder:"Trovão",Dinosaur:"Dinossauro",Fish:"Peixe","Sea Serpent":"Serpente Marinha",
+    Reptile:"Réptil",Psychic:"Psíquico","Divine-Beast":"Besta Divina",Wyrm:"Wyrm",Cyberse:"Ciberso",Illusion:"Ilusão"};
+  var glyphs={dark:"☾",light:"★",fire:"🔥",water:"💧",earth:"⬢",wind:"🪶",divine:"🐉",spell:"✦",trap:"🪤"};
+  var def={
+    key:"api"+api.id,name:api.name,en:api.name,type:type,kind:kind,
+    lv:api.level||api.linkval||0,atk:api.atk||0,def:api.def||0,
+    attr:attr,race:raceMap[api.race]||api.race||"",glyph:glyphs[attr]||"✦",
+    tuner:!!(api.typeline&&api.typeline.indexOf("Tuner")>=0),
+    custom:true,apiId:api.id,
+    desc:"Carta importada da API YGOPRODeck (nome, nível e ATK/DEF oficiais; arte desenhada no app). "
+      +(type==="monster"?"Pode ser Invocada normalmente pelas regras do app."
+        :"Efeito específico não automatizado: ao ativar, o app pede a resolução manual e registra no duelo.")
+  };
+  return{key:def.key,def:def};
+}
+var builder={name:"Meu deck",main:[],extra:[],defs:{}};
+var lastSearchDefs={};
+function builderCounts(){
+  var counts={};
+  builder.main.concat(builder.extra).forEach(function(k){counts[k]=(counts[k]||0)+1});
+  return counts;
+}
+function builderShowErrors(errors){
+  var box=$("builderErrors");
+  if(errors&&errors.length){box.innerHTML=errors.map(esc).join("<br>");box.classList.add("show")}
+  else{box.innerHTML="";box.classList.remove("show")}
+}
+function builderShowOk(text){
+  var box=$("builderOk");
+  if(text){box.textContent=text;box.classList.add("show")}else{box.textContent="";box.classList.remove("show")}
+}
+function renderBuilder(){
+  $("builderName").value=builder.name;
+  var mainOk=builder.main.length>=20&&builder.main.length<=30;
+  var extraOk=builder.extra.length<=6;
+  $("builderCounts").innerHTML=
+    '<span class="'+(mainOk?"ok":"bad")+'">Principal: '+builder.main.length+' / 20–30</span>'
+    +'<span class="'+(extraOk?"ok":"bad")+'">Extra: '+builder.extra.length+' / até 6</span>'
+    +'<span>Monstros: '+builder.main.filter(function(k){return CARDS[k]&&CARDS[k].type==="monster"}).length+'</span>';
+  function rows(keys,section){
+    var seen={},out=[];
+    keys.forEach(function(k){seen[k]=(seen[k]||0)+1});
+    Object.keys(seen).forEach(function(k){
+      var c=CARDS[k];if(!c)return;
+      var info=c.type==="monster"?("Nv "+c.lv+" · "+c.atk+"/"+c.def+" · "+c.kind):c.kind;
+      out.push('<div class="builder-row"><div class="info"><b>'+esc(c.glyph)+" "+esc(c.name)+'</b><span>'
+        +(section==="extra"?"Extra · ":"")+esc(info)+'</span></div>'
+        +'<button class="mini-btn" data-builder-dec="'+esc(k)+'" aria-label="Remover uma cópia">−</button>'
+        +'<strong>×'+seen[k]+'</strong>'
+        +'<button class="mini-btn" data-builder-inc="'+esc(k)+'" aria-label="Adicionar uma cópia">+</button></div>');
+    });
+    return out;
+  }
+  var html=rows(builder.main,"main").concat(rows(builder.extra,"extra")).join("");
+  $("builderList").innerHTML=html||'<p style="color:var(--muted);font-weight:600">Deck vazio por enquanto. Busque uma carta acima, cole uma lista ou copie um deck pronto.</p>';
+}
+function builderAdd(key,def,quiet){
+  if(def)registerDef(def);
+  var c=CARDS[key];
+  if(!c){if(!quiet)builderShowErrors(["Carta desconhecida: "+key]);return false}
+  var counts=builderCounts();
+  if((counts[key]||0)>=3){if(!quiet)builderShowErrors([c.name+" já está com 3 cópias — esse é o limite."]);return false}
+  if(isExtraDef(c)){
+    if(builder.extra.length>=6){if(!quiet)builderShowErrors(["Extra Deck cheio (6 cartas). Remova uma pra adicionar "+c.name+"."]);return false}
+    builder.extra.push(key);
+  }else{
+    if(builder.main.length>=30){if(!quiet)builderShowErrors(["Deck principal cheio (30 cartas). Remova uma pra adicionar "+c.name+"."]);return false}
+    builder.main.push(key);
+  }
+  if(def&&def.custom)builder.defs[key]=def;
+  if(!quiet){builderShowErrors([]);builderShowOk(c.name+" adicionada ("+(isExtraDef(c)?"Extra":"Principal")+": "
+    +(isExtraDef(c)?builder.extra.length:builder.main.length)+" cartas).");renderBuilder()}
+  return true;
+}
+function builderRemove(key){
+  var idx=builder.main.indexOf(key);
+  if(idx>=0)builder.main.splice(idx,1);
+  else{idx=builder.extra.indexOf(key);if(idx>=0)builder.extra.splice(idx,1)}
+  builderShowOk("");renderBuilder();
+}
+function openBuilder(){
+  if(!builder.main.length&&!builder.extra.length&&savedCustomDeck){
+    builder={name:savedCustomDeck.name,main:savedCustomDeck.main.slice(),
+             extra:savedCustomDeck.extra.slice(),defs:Object.assign({},savedCustomDeck.defs||{})};
+  }
+  builderShowErrors([]);builderShowOk("");
+  renderBuilder();
+  $("deckOverlay").classList.add("show");
+}
+function fetchJson(url){
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort()},15000):null;
+  return fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+    if(timer)clearTimeout(timer);
+    return r.json().catch(function(){return{error:"Resposta inválida da API."}});
+  });
+}
+async function searchCards(){
+  var q=$("searchInput").value.trim();
+  var status=$("searchStatus"),results=$("searchResults");
+  if(q.length<2){status.textContent="Digite pelo menos 2 letras do nome da carta.";status.className="status-line err";return}
+  status.textContent="Buscando na API YGOPRODeck…";status.className="status-line";
+  $("searchBtn").disabled=true;
+  var qn=normName(q),found={},order=[];
+  Object.keys(CARDS).forEach(function(k){
+    var c=CARDS[k];
+    if(normName(c.name).indexOf(qn)>=0||normName(c.en||"").indexOf(qn)>=0){
+      if(!found[k]){found[k]=c;order.push(k)}
+    }
+  });
+  var apiError="";
+  try{
+    var data=await fetchJson("https://db.ygoprodeck.com/api/v7/cardinfo.php?fname="+encodeURIComponent(q)+"&num=14&offset=0");
+    if(data&&Array.isArray(data.data)){
+      data.data.forEach(function(api){
+        if((api.type||"").indexOf("Skill")>=0||(api.type||"").indexOf("Token")>=0)return;
+        var r=defFromApi(api);
+        if(!found[r.key]){found[r.key]=r.def;order.push(r.key)}
+      });
+    }else if(data&&data.error)apiError=data.error;
+  }catch(e){apiError="sem conexão com a API"}
+  $("searchBtn").disabled=false;
+  lastSearchDefs=found;
+  if(!order.length){
+    results.innerHTML="";
+    status.textContent="Nenhuma carta encontrada para “"+q+"”. Tente o nome em inglês (ex.: Dark Magician, Blue-Eyes White Dragon)."
+      +(apiError?" ("+apiError+")":"");
+    status.className="status-line err";
+    return;
+  }
+  status.textContent=order.length+" carta(s) encontrada(s). Toque em Adicionar.";
+  status.className="status-line ok";
+  results.innerHTML=order.slice(0,20).map(function(k){
+    var c=found[k];
+    var info=c.type==="monster"?("Nv "+c.lv+" · ATK "+c.atk+" / DEF "+c.def+" · "+c.kind+(isExtraDef(c)?" · vai pro Extra":"")):c.kind;
+    return '<div class="result-row"><div class="info"><b>'+esc(c.glyph)+" "+esc(c.name)+'</b><span>'+esc(info)+'</span></div>'
+      +'<button class="mini-btn add" data-search-add="'+k+'">Adicionar</button></div>';
+  }).join("");
+}
+async function importList(){
+  var text=$("importText").value;
+  if(!text.trim()){builderShowErrors(["Cole a lista de cartas primeiro (uma por linha)."]);return}
+  var entries=[],inExtra=false;
+  text.split(/\r?\n/).forEach(function(raw){
+    var line=raw.trim();
+    if(!line)return;
+    if(/^(#?\s*(extra|deck adicional|extra deck)\s*:?)$/i.test(line)){inExtra=true;return}
+    if(/^(#?\s*(main|deck principal|principal)\s*:?)$/i.test(line)){inExtra=false;return}
+    if(/^(#|side|side deck)/i.test(line))return;
+    var qty=1,name=line,m;
+    if(m=line.match(/^(\d+)\s*x?\s+(.+)$/i)){qty=parseInt(m[1],10);name=m[2].trim()}
+    else if(m=line.match(/^(.+?)\s+x\s*(\d+)$/i)){name=m[1].trim();qty=parseInt(m[2],10)}
+    name=name.replace(/\s*\([^)]*\)\s*$/,"").trim();
+    if(name)entries.push({qty:Math.max(1,Math.min(3,qty||1)),name:name,extra:inExtra});
+  });
+  if(!entries.length){builderShowErrors(["Não consegui ler nenhuma carta da lista. Confira o formato: uma carta por linha, ex.: 3x Dark Magician."]);return}
+  builderShowErrors([]);builderShowOk("Importando "+entries.length+" linha(s)… buscando na API o que não está no catálogo.");
+  $("importBtn").disabled=true;
+  var errors=[],resolved={};
+  var unknown=[];
+  entries.forEach(function(e){
+    var key=PT_MAP[normName(e.name)]||EN_MAP[normName(e.name)];
+    if(key)resolved[normName(e.name)]={key:key,def:CARDS[key]};
+    else if(unknown.indexOf(e.name)<0)unknown.push(e.name);
+  });
+  for(var i=0;i<unknown.length;i+=15){
+    var chunk=unknown.slice(i,i+15);
+    try{
+      var data=await fetchJson("https://db.ygoprodeck.com/api/v7/cardinfo.php?name="
+        +chunk.map(encodeURIComponent).join("|"));
+      if(data&&Array.isArray(data.data)){
+        data.data.forEach(function(api){
+          var r=defFromApi(api);
+          resolved[normName(api.name)]=r;
+        });
+      }
+    }catch(e){}
+  }
+  var added=0;
+  entries.forEach(function(e){
+    var r=resolved[normName(e.name)];
+    if(!r){errors.push("Não encontrada na API: “"+e.name+"” (confira a grafia, de preferência em inglês).");return}
+    for(var q=0;q<e.qty;q++){
+      if(builderAdd(r.key,r.def,true))added++;
+      else{errors.push("Não coube/limite de cópias: "+CARDS[r.key].name+".");break}
+    }
+  });
+  $("importBtn").disabled=false;
+  renderBuilder();
+  builderShowErrors(errors);
+  builderShowOk(added+" carta(s) importada(s). Principal: "+builder.main.length+"/20–30 · Extra: "+builder.extra.length+"/6."
+    +(errors.length?" Veja os avisos acima.":""));
+}
+function saveBuilderDeck(){
+  builder.name=($("builderName").value.trim()||"Meu deck").slice(0,30);
+  var errors=validateDeck(builder.main,builder.extra);
+  if(errors.length){builderShowErrors(errors);builderShowOk("");return}
+  var defs={};
+  builder.main.concat(builder.extra).forEach(function(k){
+    if(CUSTOM_DEFS[k])defs[k]=CUSTOM_DEFS[k];
+    else if(builder.defs[k])defs[k]=builder.defs[k];
+  });
+  savedCustomDeck={name:builder.name,main:builder.main.slice(),extra:builder.extra.slice(),
+                   skill:deckSkillAvailable(builder),defs:defs};
+  try{localStorage.setItem("duelo208-custom-deck",JSON.stringify(savedCustomDeck))}catch(e){}
+  updateCustomDeckOption();
+  $("deckSelect").value="custom";
+  builderShowErrors([]);
+  builderShowOk("Deck “"+builder.name+"” salvo neste aparelho ("+builder.main.length+" + "+builder.extra.length+" no Extra) e selecionado pro próximo duelo.");
+  banner("DECK SALVO!",builder.name+" · "+builder.main.length+" cartas",1400);beep(880,.2);
+  setTimeout(function(){$("deckOverlay").classList.remove("show")},700);
+}
+function initDeckBuilder(){
+  loadSavedCustomDeck();
+  updateCustomDeckOption();
+  $("builderBtn").addEventListener("click",openBuilder);
+  $("closeBuilderBtn").addEventListener("click",function(){$("deckOverlay").classList.remove("show")});
+  $("searchBtn").addEventListener("click",searchCards);
+  $("searchInput").addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();searchCards()}});
+  $("importBtn").addEventListener("click",importList);
+  $("saveDeckBtn").addEventListener("click",saveBuilderDeck);
+  $("copyDmBtn").addEventListener("click",function(){
+    builder={name:"Mago Negro (cópia)",main:PLAYER_DECK.slice(),extra:EXTRA_DECK.slice(),defs:{}};
+    builderShowErrors([]);builderShowOk("Deck de Mago Negro copiado. Ajuste e salve.");renderBuilder();
+  });
+  $("copyClassicBtn").addEventListener("click",function(){
+    builder={name:"Clássico (cópia)",main:AI_DECKS.normal.slice(),extra:[],defs:{}};
+    builderShowErrors([]);builderShowOk("Deck clássico copiado. Ajuste e salve.");renderBuilder();
+  });
+  $("clearDeckBtn").addEventListener("click",function(){
+    builder={name:builder.name,main:[],extra:[],defs:{}};
+    builderShowErrors([]);builderShowOk("Deck limpo.");renderBuilder();
+  });
+  $("deckOverlay").addEventListener("click",function(ev){
+    var add=ev.target.closest("[data-search-add]");
+    if(add){builderAdd(add.dataset.searchAdd,lastSearchDefs[add.dataset.searchAdd]);return}
+    var inc=ev.target.closest("[data-builder-inc]");
+    if(inc){builderAdd(inc.dataset.builderInc,CUSTOM_DEFS[inc.dataset.builderInc]||builder.defs[inc.dataset.builderInc]);return}
+    var dec=ev.target.closest("[data-builder-dec]");
+    if(dec){builderRemove(dec.dataset.builderDec);return}
+  });
+}
+
+/* ============ online 1x1 via MQTT (broker público, sem conta) ============ */
+var BROKERS=[
+  {name:"EMQX",url:"wss://broker.emqx.io:8084/mqtt"},
+  {name:"HiveMQ",url:"wss://broker.hivemq.com:8884/mqtt"},
+  {name:"Mosquitto",url:"wss://test.mosquitto.org:8081/mqtt"}
+];
+function randomToken(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4)}
+function makeRoomCode(brokerIdx){
+  var alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",code=String(brokerIdx+1);
+  for(var i=0;i<5;i++)code+=alphabet[Math.floor(Math.random()*alphabet.length)];
+  return code;
+}
+function formatCode(code){return code?code.slice(0,1)+"-"+code.slice(1):""}
+function parseRoomCode(input){
+  var clean=String(input||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(clean.length===6&&["1","2","3"].indexOf(clean[0])>=0)return clean;
+  if(clean.length===5)return "1"+clean;
+  return "";
+}
+function netTopic(suffix){return "duelo208/v1/"+NET.code+"/"+suffix}
+function setOnlineStatus(text,kind){
+  var el=$("onlineStatus");
+  el.textContent=text||"";
+  el.className="status-line"+(kind?" "+kind:"");
+}
+function peerOnline(){return NET.peerLastSeen&&Date.now()-NET.peerLastSeen<12000}
+function updateNetBar(){
+  var bar=$("netBar");
+  if(MODE!=="online"||!NET.code){bar.classList.remove("show");return}
+  bar.classList.add("show");
+  var dot=$("netDot"),txt=$("netText"),sub=$("netSub");
+  var peer=NET.peerName||(NET.role==="host"?"sua amiga":"anfitrião");
+  if(!NET.connected){
+    dot.className="dot off";
+    txt.textContent="Sala "+formatCode(NET.code)+" · reconectando…";
+    sub.textContent="Conexão caiu — tentando voltar sem perder o duelo.";
+  }else if(NET.gameStarted&&peerOnline()){
+    dot.className="dot on";
+    txt.textContent="Sala "+formatCode(NET.code)+" · conectado com "+peer;
+    sub.textContent=S&&S.turn===MY?"Sua vez de jogar.":"Vez de "+(S?P(OPP()).name:peer)+".";
+  }else if(NET.gameStarted){
+    dot.className="dot";
+    txt.textContent="Sala "+formatCode(NET.code)+" · aguardando "+peer+" reconectar…";
+    sub.textContent="O duelo está guardado; quando ela voltar, continua de onde parou.";
+  }else{
+    dot.className="dot";
+    txt.textContent="Sala "+formatCode(NET.code)+" · aguardando "+peer+" entrar…";
+    sub.textContent="Mande o código pra ela abrir este app e entrar na sala.";
+  }
+}
+function saveSession(){
+  try{localStorage.setItem("duelo208-session",JSON.stringify({
+    code:NET.code,role:NET.role,token:NET.token,name:NET.myName,deckSelect:$("deckSelect").value}))}catch(e){}
+}
+function loadSession(){
+  try{return JSON.parse(localStorage.getItem("duelo208-session")||"null")}catch(e){return null}
+}
+function clearSession(){try{localStorage.removeItem("duelo208-session")}catch(e){}}
+function netPublish(msg){
+  if(!NET.client||!NET.connected)return false;
+  msg.from=NET.token;msg.role=NET.role;msg.ts=Date.now();
+  NET.client.publish(netTopic("msg"),JSON.stringify(msg),{qos:1});
+  return true;
+}
+var syncTimer=null;
+function scheduleSync(){
+  if(MODE!=="online"||!NET.gameStarted)return;
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(publishState,160);
+}
+function publishState(){
+  if(MODE!=="online"||!NET.gameStarted||!S)return;
+  if(!NET.client||!NET.connected){NET.dirty=true;return}
+  S.v=(S.v||0)+1;S.uidSeq=uidSeq;
+  var clone=JSON.parse(JSON.stringify(S));
+  clone.selected=null;clone.targeting=null;clone.attackerUid=null;
+  var msg={type:"state",from:NET.token,role:NET.role,ts:Date.now(),v:S.v,state:clone,defs:CUSTOM_DEFS};
+  NET.client.publish(netTopic("state"),JSON.stringify(msg),{qos:1,retain:true});
+  NET.dirty=false;NET.lastSentV=S.v;
+}
+function validIncomingState(st){
+  if(!st||!Array.isArray(st.players)||st.players.length!==2)return false;
+  if([0,1].indexOf(st.turn)<0)return false;
+  if(["draw","standby","main1","battle","main2","end"].indexOf(st.phase)<0)return false;
+  if(!(st.winner===null||st.winner===0||st.winner===1))return false;
+  for(var pi=0;pi<2;pi++){
+    var pl=st.players[pi];
+    if(!pl||typeof pl.name!=="string"||!isFinite(Number(pl.lp)))return false;
+    pl.name=pl.name.slice(0,18);
+    var zones=["deck","hand","monsters","spells","gy","extra","banished"];
+    for(var z=0;z<zones.length;z++){
+      if(!Array.isArray(pl[zones[z]])||pl[zones[z]].length>60)return false;
+      for(var i=0;i<pl[zones[z]].length;i++){
+        var inst=pl[zones[z]][i];
+        if(inst===null)continue;
+        if(!inst||typeof inst.key!=="string"||!CARDS[inst.key])return false;
+        if(!isFinite(Number(inst.uid)))return false;
+        inst.uid=Number(inst.uid);
+        inst.pos=inst.pos==="def"?"def":"atk";
+        inst.faceDown=!!inst.faceDown;inst.attacked=!!inst.attacked;
+      }
+    }
+  }
+  if(Array.isArray(st.deckNames))st.deckNames=st.deckNames.map(function(n){return String(n||"Deck").slice(0,40)});
+  else st.deckNames=["Deck","Deck"];
+  if(!Array.isArray(st.skillUsed))st.skillUsed=[false,false];
+  if(!Array.isArray(st.skillAvailable))st.skillAvailable=[false,false];
+  return true;
+}
+function applyState(msg){
+  if(!msg||!msg.state)return;
+  registerDefs(msg.defs||{});
+  if(!validIncomingState(msg.state))return;
+  if(NET.gameStarted&&S&&(msg.v||0)<=(S.v||0))return;
+  var prevTurn=S?S.turn:null,prevWinner=S?S.winner:null;
+  var localLogs=(S&&S.logEntries)?S.logEntries:[];
+  var selectedUid=S&&S.selected?S.selected.uid:null;
+  NET.applying=true;
+  S=msg.state;
+  var byId={};
+  (S.logEntries||[]).concat(localLogs).forEach(function(e){if(e&&e.id)byId[e.id]=e});
+  S.logEntries=Object.keys(byId).map(function(k){return byId[k]})
+    .sort(function(a,b){return (a.ts||0)-(b.ts||0)}).slice(-160);
+  uidSeq=S.uidSeq||uidSeq;
+  NET.gameStarted=true;NET.dirty=false;NET.peerLastSeen=Date.now();
+  if(S.winner===null)NET.winnerShown=false;
+  $("startOverlay").classList.remove("show");
+  startTimer();rebuildLog();
+  S.selected=selectedUid&&findInst(selectedUid)?{uid:selectedUid}:null;
+  S.targeting=null;S.attackerUid=null;
+  render();
+  NET.applying=false;
+  updateNetBar();
+  if(S.winner!==null&&prevWinner===null&&!NET.winnerShown){
+    NET.winnerShown=true;
+    banner(S.winner===MY?"VITÓRIA!":"DERROTA",S.winReason||"",2000);
+    beep(S.winner===MY?880:220,.4,"sawtooth");
+    setTimeout(showEndModal,1700);
+  }else if(prevTurn!==MY&&S.turn===MY&&S.phase==="main1"&&!S.busy&&S.winner===null){
+    banner("Sua vez!","Turno "+S.turnCount+" · Main Phase 1",1000);beep(660,.16);
+  }
+}
+function remotePrompt(title,text,options){
+  return new Promise(function(resolve){
+    var id=randomToken();
+    var fallback=options.some(function(o){return o.id==="none"})?"none":"no";
+    var timer=setTimeout(function(){
+      delete NET.pending[id];
+      log("⏳ Sem resposta da amiga a tempo — seguindo sem ativar.","sys");
+      resolve(fallback);
+    },60000);
+    NET.pending[id]=function(choice){clearTimeout(timer);resolve(choice)};
+    if(!netPublish({type:"prompt",id:id,to:NET.peerToken,title:title,text:text,options:options})){
+      clearTimeout(timer);delete NET.pending[id];resolve(fallback);
+    }
+  });
+}
+function startOnlineDuel(guestName,guestDeck){
+  registerDefs(guestDeck.defs||{});
+  registerDefs((NET.hostDeck||{}).defs||{});
+  var hostName=NET.myName||"Você";
+  NET.guestName=guestName;NET.guestDeck=guestDeck;
+  var prevV=S?(S.v||0):0;
+  S=makeState(hostName,NET.hostDeck,guestName,guestDeck,"online");
+  S.v=prevV+5;
+  S.firstPlayer=Math.random()<.5?0:1;
+  S.turn=S.firstPlayer;
+  NET.gameStarted=true;NET.winnerShown=false;
+  $("startOverlay").classList.remove("show");
+  hideModal();startTimer();rebuildLog();
+  log("🪙 Moeda do início: "+P(S.firstPlayer).name+" começa o duelo!","sys");
+  log("👥 Duelo online iniciado — "+hostName+" ("+NET.hostDeck.name+") × "+guestName+" ("+guestDeck.name+"). 4000 LP para cada um. Boa sorte!","sys");
+  NET.dirty=true;render();publishState();
+  banner("DUELO!",P(S.firstPlayer).name+" começa",1400);beep(523,.2);setTimeout(function(){beep(784,.25)},160);
+  updateNetBar();
+  setTimeout(function(){beginTurn(true)},1500);
+}
+function requestRematch(){
+  if(MODE!=="online")return;
+  if(NET.role==="host"&&NET.guestDeck){
+    log("↻ Revanche! Novo duelo na mesma sala.","sys");
+    startOnlineDuel(NET.guestName||P(1).name,NET.guestDeck);
+  }else{
+    netPublish({type:"rematch"});
+    banner("REVANCHE PEDIDA","Aguardando o anfitrião começar…",1600);
+    log("↻ Você pediu revanche.","sys",{noSync:true});
+  }
+}
+function handleNetMessage(topic,payload){
+  var msg;
+  try{msg=JSON.parse(payload.toString())}catch(e){return}
+  if(!msg||msg.from===NET.token)return;
+  if(topic===netTopic("state")){applyState(msg);return}
+  NET.peerLastSeen=Date.now();
+  if(msg.from)NET.peerToken=msg.from;
+  if(msg.type==="presence"){
+    if(msg.name)NET.peerName=msg.name;
+    if(msg.from)NET.peerToken=msg.from;
+    updateNetBar();
+  }else if(msg.type==="hello"){
+    if(NET.role!=="host")return;
+    NET.peerName=msg.name||"Amiga";NET.peerToken=msg.from;
+    if(!NET.gameStarted){
+      var guestDeck=msg.deck||presetDeck("classic");
+      registerDefs(guestDeck.defs||{});
+      var errors=validateDeck(guestDeck.main,guestDeck.extra||[]);
+      if(errors.length){
+        netPublish({type:"reject",to:msg.from,reason:"Deck inválido: "+errors.join(" ")});
+        setOnlineStatus("A amiga tentou entrar, mas o deck dela está inválido: "+errors.join(" "),"err");
+        return;
+      }
+      netPublish({type:"welcome",to:msg.from,name:NET.myName});
+      setOnlineStatus("✅ "+NET.peerName+" entrou! Começando o duelo…","ok");
+      startOnlineDuel(NET.peerName,guestDeck);
+    }else if(msg.from===NET.peerToken||!peerOnline()){
+      NET.peerToken=msg.from;
+      netPublish({type:"welcome",to:msg.from,name:NET.myName});
+      publishState();
+      log("🔄 "+(msg.name||"Sua amiga")+" reconectou à sala.","sys");
+    }else{
+      netPublish({type:"reject",to:msg.from,reason:"Esta sala já tem dois duelistas."});
+    }
+    updateNetBar();
+  }else if(msg.type==="welcome"){
+    if(msg.to&&msg.to!==NET.token)return;
+    NET.peerName=msg.name||NET.peerName;
+    setOnlineStatus("✅ Conectado com "+(NET.peerName||"o anfitrião")+"! O duelo já vai começar…","ok");
+    updateNetBar();
+  }else if(msg.type==="reject"){
+    if(msg.to&&msg.to!==NET.token)return;
+    setOnlineStatus("❌ "+(msg.reason||"Não foi possível entrar nesta sala."),"err");
+    banner("SALA INDISPONÍVEL",msg.reason||"",1800);
+    leaveRoom(true);
+  }else if(msg.type==="chat"){
+    if(NET.gameStarted){
+      if(msg.sys)log(msg.text,"sys",{noSync:true});
+      else log(msg.text,"",{noSync:true});
+      beep(760,.08);
+    }
+  }else if(msg.type==="prompt"){
+    if(msg.to&&msg.to!==NET.token)return;
+    showChoice(msg.title||"Decisão",msg.text||"",msg.options||[{id:"none",label:"Ok"}]).then(function(choice){
+      netPublish({type:"promptResponse",id:msg.id,to:msg.from,choice:choice});
+    });
+    beep(990,.18);
+  }else if(msg.type==="promptResponse"){
+    if(msg.to&&msg.to!==NET.token)return;
+    var resolve=NET.pending[msg.id];
+    if(resolve){delete NET.pending[msg.id];resolve(msg.choice)}
+  }else if(msg.type==="rematch"){
+    if(NET.role==="host"&&NET.guestDeck){
+      banner("REVANCHE!","Sua amiga pediu outro duelo",1400);
+      startOnlineDuel(NET.guestName||P(1).name,NET.guestDeck);
+    }
+  }else if(msg.type==="bye"){
+    NET.peerLastSeen=0;
+    if(NET.gameStarted)log("👋 "+(NET.peerName||"Sua amiga")+" saiu da sala. O duelo fica guardado se ela voltar com o mesmo código.","sys",{noSync:true});
+    updateNetBar();
+  }
+}
+function connectBroker(brokerIdx,trial){
+  return new Promise(function(resolve,reject){
+    if(typeof mqtt==="undefined"){reject(new Error("Biblioteca de conexão não carregou. Confira sua internet e recarregue a página."));return}
+    var broker=BROKERS[brokerIdx];
+    NET.brokerIdx=brokerIdx;
+    var client=mqtt.connect(broker.url,{
+      clientId:"duelo208-"+NET.token,
+      clean:true,connectTimeout:9000,
+      reconnectPeriod:trial?0:2500,keepalive:30
+    });
+    NET.client=client;
+    var settled=false;
+    var timer=setTimeout(function(){
+      if(!settled&&trial){settled=true;try{client.end(true)}catch(e){}reject(new Error("Tempo esgotado no servidor "+broker.name+"."))}
+    },10000);
+    client.on("connect",function(){
+      NET.connected=true;
+      if(client.options)client.options.reconnectPeriod=2500;
+      client.subscribe([netTopic("msg"),netTopic("state")],{qos:1});
+      netPublish({type:"presence",name:NET.myName,gameStarted:NET.gameStarted});
+      if(NET.role==="guest"&&!NET.gameStarted)sendHello();
+      if(NET.gameStarted&&NET.dirty)publishState();
+      updateNetBar();
+      if(!settled){settled=true;clearTimeout(timer);resolve(client)}
+      else if(NET.gameStarted){
+        log("🔄 Reconectado à sala "+formatCode(NET.code)+".","sys",{noSync:true});
+        banner("RECONECTADO!","O duelo continua",1200);
+      }
+    });
+    client.on("message",handleNetMessage);
+    client.on("reconnect",function(){NET.connected=false;updateNetBar();
+      if(NET.gameStarted)banner("RECONECTANDO…","Segura aí, o duelo está guardado",1500);});
+    client.on("close",function(){NET.connected=false;updateNetBar()});
+    client.on("offline",function(){NET.connected=false;updateNetBar()});
+    client.on("error",function(err){
+      NET.connected=false;updateNetBar();
+      if(!settled&&trial){settled=true;clearTimeout(timer);try{client.end(true)}catch(e){}reject(err||new Error("Erro de conexão"))}
+    });
+  });
+}
+function sendHello(){
+  if(NET.role!=="guest"||NET.gameStarted)return;
+  netPublish({type:"hello",name:NET.myName,deck:NET.myDeck});
+}
+function startPresence(){
+  clearInterval(NET.presenceTimer);
+  NET.presenceTimer=setInterval(function(){
+    if(NET.connected)netPublish({type:"presence",name:NET.myName,gameStarted:NET.gameStarted});
+    updateNetBar();
+  },4000);
+  clearInterval(NET.helloTimer);
+  NET.helloTimer=setInterval(function(){
+    if(NET.role==="guest"&&!NET.gameStarted&&NET.connected)sendHello();
+  },5000);
+}
+async function createRoom(){
+  var deck=getSelectedDeck();if(!deck)return;
+  var name=($("nameMe").value.trim()||"Você").slice(0,18);
+  MODE="online";MY=0;NET.role="host";NET.token=randomToken();NET.myName=name;
+  NET.hostDeck=deck;NET.myDeck=deck;NET.gameStarted=false;NET.peerLastSeen=0;NET.peerName="";NET.peerToken="";
+  $("createRoomBtn").disabled=true;$("joinRoomBtn").disabled=true;
+  var lastError=null;
+  for(var b=0;b<BROKERS.length;b++){
+    NET.code=makeRoomCode(b);
+    setOnlineStatus("Conectando ao servidor de salas ("+BROKERS[b].name+")…");
+    try{
+      await connectBroker(b,true);
+      $("roomCodeDisplay").textContent=formatCode(NET.code);
+      $("roomBox").style.display="block";
+      setOnlineStatus("✅ Sala criada! Mande o código "+formatCode(NET.code)+" pra sua amiga e aguarde ela entrar…","ok");
+      saveSession();startPresence();updateNetBar();
+      $("createRoomBtn").disabled=false;$("joinRoomBtn").disabled=false;
+      return;
+    }catch(e){lastError=e}
+  }
+  $("createRoomBtn").disabled=false;$("joinRoomBtn").disabled=false;
+  NET.code="";MODE="ai";updateNetBar();
+  setOnlineStatus("❌ Não consegui conectar a nenhum servidor de salas agora. Confira sua internet e tente de novo."
+    +(lastError?" ("+lastError.message+")":""),"err");
+}
+async function joinRoom(codeInput,resume){
+  var code=parseRoomCode(codeInput);
+  if(!code){setOnlineStatus("❌ Código inválido. Confira o código da sala (ex.: 1-K7P3Q) e tente de novo.","err");return}
+  var deck=getSelectedDeck();if(!deck)return;
+  var name=($("nameMe").value.trim()||"Você").slice(0,18);
+  MODE="online";MY=1;NET.role="guest";NET.code=code;
+  if(!resume||!NET.token)NET.token=randomToken();
+  NET.myName=name;NET.myDeck=deck;NET.gameStarted=false;NET.peerLastSeen=0;NET.peerName="";NET.peerToken="";
+  $("createRoomBtn").disabled=true;$("joinRoomBtn").disabled=true;
+  setOnlineStatus("Conectando e procurando a sala "+formatCode(code)+"…");
+  try{
+    await connectBroker(Number(code[0])-1,false);
+    setOnlineStatus("Procurando o anfitrião da sala "+formatCode(code)+"… se demorar, confira o código e se ela ainda está com a sala aberta.");
+    saveSession();startPresence();updateNetBar();
+    setTimeout(function(){
+      if(!NET.gameStarted&&NET.role==="guest")
+        setOnlineStatus("Ainda procurando a sala "+formatCode(code)+"… confira o código, se o anfitrião criou a sala e está online. Continuo tentando automaticamente.");
+    },12000);
+  }catch(e){
+    setOnlineStatus("❌ Não consegui conectar ao servidor de salas. Confira sua internet e tente de novo. ("+e.message+")","err");
+    MODE="ai";NET.code="";updateNetBar();
+  }
+  $("createRoomBtn").disabled=false;$("joinRoomBtn").disabled=false;
+}
+async function resumeRoom(){
+  var session=loadSession();
+  if(!session||!session.code)return;
+  if(session.name)$("nameMe").value=session.name;
+  if(session.deckSelect)$("deckSelect").value=session.deckSelect;
+  NET.token=session.token||randomToken();
+  if(session.role==="host"){
+    var deck=getSelectedDeck();if(!deck)return;
+    MODE="online";MY=0;NET.role="host";NET.code=session.code;
+    NET.myName=($("nameMe").value.trim()||"Você").slice(0,18);
+    NET.hostDeck=deck;NET.myDeck=deck;NET.gameStarted=false;
+    setOnlineStatus("Reconectando à sala "+formatCode(session.code)+"…");
+    try{
+      await connectBroker(Number(session.code[0])-1,false);
+      $("roomCodeDisplay").textContent=formatCode(NET.code);
+      $("roomBox").style.display="block";
+      setOnlineStatus("✅ Reconectado à sala "+formatCode(NET.code)+". Aguardando o estado do duelo / sua amiga…","ok");
+      saveSession();startPresence();updateNetBar();
+    }catch(e){setOnlineStatus("❌ Não consegui reconectar. ("+e.message+")","err")}
+  }else{
+    await joinRoom(session.code,true);
+  }
+}
+function leaveRoom(keepStatus){
+  if(NET.client){
+    try{netPublish({type:"bye"})}catch(e){}
+    try{NET.client.end(true)}catch(e){}
+  }
+  clearInterval(NET.presenceTimer);clearInterval(NET.helloTimer);
+  NET.client=null;NET.connected=false;NET.code="";NET.role="";NET.gameStarted=false;
+  NET.peerLastSeen=0;NET.peerName="";NET.peerToken="";NET.dirty=false;NET.pending={};
+  MODE="ai";MY=0;
+  clearSession();
+  $("roomBox").style.display="none";
+  if(!keepStatus)setOnlineStatus("");
+  updateNetBar();
+  var session=loadSession();
+  $("resumeBox").style.display=session?"block":"none";
+}
+function copyRoomCode(){
+  if(!NET.code)return;
+  var code=formatCode(NET.code);
+  function done(){setOnlineStatus("📋 Código "+code+" copiado! Manda pra sua amiga.","ok");
+    banner("CÓDIGO COPIADO",code,1100)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done).catch(function(){
+      showModal("<h2>Código da sala</h2><div class='room-code'>"+code+"</div><p>Anote ou tire print e mande pra sua amiga.</p><button class='btn primary' data-modal='close'>Fechar</button>");
+    });
+  }else{
+    showModal("<h2>Código da sala</h2><div class='room-code'>"+code+"</div><p>Anote ou tire print e mande pra sua amiga.</p><button class='btn primary' data-modal='close'>Fechar</button>");
+  }
+}
+function initOnlineUI(){
+  $("tabOnline").addEventListener("click",function(){
+    $("tabOnline").classList.add("sel");$("tabAi").classList.remove("sel");
+    $("onlinePanel").style.display="block";$("aiPanel").style.display="none";
+  });
+  $("tabAi").addEventListener("click",function(){
+    $("tabAi").classList.add("sel");$("tabOnline").classList.remove("sel");
+    $("aiPanel").style.display="block";$("onlinePanel").style.display="none";
+  });
+  $("createRoomBtn").addEventListener("click",createRoom);
+  $("joinRoomBtn").addEventListener("click",function(){joinRoom($("joinCode").value,false)});
+  $("joinCode").addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();joinRoom($("joinCode").value,false)}});
+  $("cancelRoomBtn").addEventListener("click",function(){leaveRoom();setOnlineStatus("Sala cancelada.")});
+  $("copyCodeBtn").addEventListener("click",copyRoomCode);
+  $("copyCodeBtn2").addEventListener("click",copyRoomCode);
+  $("leaveBtn").addEventListener("click",function(){
+    leaveRoom();
+    $("startOverlay").classList.add("show");
+    setOnlineStatus("Você saiu da sala.");
+  });
+  $("resumeBtn").addEventListener("click",resumeRoom);
+  var session=loadSession();
+  if(session&&session.code){
+    $("resumeBox").style.display="block";
+    $("resumeBtn").textContent="↻ Reconectar à sala "+formatCode(session.code)+" ("+(session.role==="host"?"anfitrião":"convidada")+")";
+  }
+  setInterval(updateNetBar,3000);
+}
+
+
+/* ============ botões fixos ============ */
+$("startBtn").addEventListener("click",startDuel);
+$("howBtn").addEventListener("click",showRules);
+$("deckBtn").addEventListener("click",function(){showModal(deckListHTML())});
+$("rulesBtn").addEventListener("click",showRules);
+$("coinBtn").addEventListener("click",function(){
+  var heads=Math.random()<.5;
+  banner(heads?"🪙 CARA":"🪙 COROA","",1000);beep(heads?990:660,.18);
+  if(S)log("🪙 Moeda de "+P(MY).name+": "+(heads?"CARA":"COROA")+".","sys",{noSync:MODE==="online"});
+  if(MODE==="online"&&NET.gameStarted)netPublish({type:"chat",text:"🪙 Moeda de "+P(MY).name+": "+(heads?"CARA":"COROA")+".",sys:true});
+});
+$("diceBtn").addEventListener("click",function(){
+  var n=1+Math.floor(Math.random()*6);
+  banner("🎲 "+n,"Dado de 6 lados",1000);beep(500+n*60,.18);
+  if(S)log("🎲 Dado de "+P(MY).name+": saiu "+n+".","sys",{noSync:MODE==="online"});
+  if(MODE==="online"&&NET.gameStarted)netPublish({type:"chat",text:"🎲 Dado de "+P(MY).name+": saiu "+n+".",sys:true});
+});
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn;this.textContent="Som: "+(soundOn?"ligado":"desligado");
+  if(soundOn)beep(760,.12);
+});
+$("announceForm").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  var v=$("announceInput").value.trim();if(!v)return;
+  log("💬 "+(S?P(MY).name:"Você")+": "+v,"me",{noSync:MODE==="online"});
+  if(MODE==="online"&&NET.gameStarted)netPublish({type:"chat",text:"💬 "+P(MY).name+": "+v,actor:MY});
+  $("announceInput").value="";
+});
+/* estado inicial atrás do menu */
+S=makeState("Você",{name:"Mago Negro 208",main:PLAYER_DECK,extra:EXTRA_DECK,skill:true},
+            "Rival 208",{name:"Deck do rival",main:AI_DECKS.normal,extra:[],skill:false},"ai");
+S.phase="main1";
+log("Bem-vindo ao Duelo 208! Crie uma sala pra jogar com sua amiga ou duele contra o computador.","sys",{noSync:true});
+render();
+initDeckBuilder();
+initOnlineUI();
+</script>
+</body>
+</html>
