@@ -57,7 +57,7 @@ button{min-height:44px;cursor:pointer}
 .pile b{display:block;font-size:17px;line-height:1.05}
 .pile span{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:700}
 button.pile{min-height:44px}
-@media(max-width:560px){.piles{display:none}.lp{font-size:26px}.lpbar{width:104px}}
+@media(max-width:560px){.piles{gap:4px}.pile{min-width:40px;padding:3px 3px}.pile b{font-size:14px}.pile span{font-size:9px}.avatar{width:34px;height:34px;flex-basis:34px;font-size:18px}.who .name{font-size:14.5px}.who .sub{font-size:12px}.lp{font-size:20px}.lpbar{width:52px}.duelist{gap:7px;padding:8px}}
 
 /* ---------- campo ---------- */
 .field{
@@ -88,7 +88,7 @@ button.pile{min-height:44px}
 @media(max-width:560px){.phase{font-size:10.5px;padding:3px 5px}.turn-badge{font-size:13px}.timer{display:none}.center-bar{gap:5px;padding:8px 6px}.phases{gap:2px}}
 
 /* ---------- cartas ---------- */
-.card{
+.card{-webkit-touch-callout:none;user-select:none;
   width:min(27vw,118px);aspect-ratio:59/86;border-radius:10px;border:2px solid #3b2a12;position:relative;
   padding:5px 6px;display:flex;flex-direction:column;gap:3px;text-align:left;color:#1c1206;
   background:linear-gradient(165deg,#e8b06a,#b97e35 55%,#8a5a22);
@@ -104,8 +104,13 @@ button.pile{min-height:44px}
 .card.link{background:linear-gradient(165deg,#1d4ed8,#172554 60%,#020617);color:#eff6ff;border-color:#60a5fa}
 .card.divine{background:linear-gradient(165deg,#fde68a,#d97706 55%,#92400e);color:#451a03;border-color:#78350f}
 .deck-list{text-align:left;max-height:52vh;overflow-y:auto;display:grid;gap:5px;margin-top:10px}
-.deck-list div{background:rgba(139,92,246,.14);border-radius:9px;padding:7px 11px;font-weight:600;display:flex;justify-content:space-between;gap:10px}
-.deck-list div b{color:var(--gold2)}
+.deck-list .deck-row{background:rgba(139,92,246,.14);border:1px solid transparent;border-radius:9px;padding:8px 11px;font-weight:600;display:block;width:100%;text-align:left;min-height:44px}
+.deck-list .deck-row:active{border-color:var(--gold)}
+.deck-list .deck-row .rowtop{display:flex;justify-content:space-between;gap:10px}
+.deck-list .deck-row b{color:var(--gold2);white-space:nowrap}
+.fx{display:block;color:#d8ccff;font-size:13.5px;line-height:1.35;font-weight:600;margin-top:3px}
+.info-btn{background:none;border:0;text-align:left;padding:2px 0;min-height:44px;flex:1;min-width:0;cursor:pointer}
+.info-btn:active{opacity:.75}
 .deck-list h3{font-family:"Cinzel",serif;color:var(--gold2);margin:10px 0 2px;font-size:16px}
 .card .cname{font-weight:700;font-size:12.5px;line-height:1.08;min-height:27px}
 .card .stars{font-size:9.5px;letter-spacing:.5px;color:#7c2d12;line-height:1;white-space:nowrap;overflow:hidden}
@@ -177,6 +182,25 @@ button.pile{min-height:44px}
 .detail h3{font-family:"Cinzel",serif;margin:0 0 2px;font-size:21px;color:var(--gold2)}
 .detail .meta{color:var(--purple2);font-weight:700;font-size:14.5px}
 .detail p{margin:8px 0;color:#e9e2ff;line-height:1.4}
+/* ---------- painel da carta (efeito) ---------- */
+.inspect-overlay{z-index:90}
+.inspect-sheet{width:min(620px,100%);max-height:92dvh;overflow-y:auto;text-align:left;padding:18px}
+.inspect-top{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.card.big{width:158px;flex:0 0 158px;cursor:default}
+.card.big .cname{font-size:16px;min-height:36px}
+.card.big .stars{font-size:12px}
+.card.big .art{font-size:62px;min-height:118px}
+.card.big .cstats{font-size:16px}
+.inspect-info{flex:1;min-width:230px;text-align:left}
+.inspect-info h3{font-family:"Cinzel",serif;margin:0 0 2px;font-size:24px;color:var(--gold2);line-height:1.15}
+.inspect-info .meta{color:var(--purple2);font-weight:700;font-size:15.5px;line-height:1.35}
+.inspect-info .where{color:var(--muted);font-weight:600;font-size:14px;margin-top:2px}
+.effect-box{margin-top:12px;background:rgba(13,5,34,.65);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.effect-box .fxlabel{font-family:"Cinzel",serif;color:var(--gold);font-weight:800;letter-spacing:.05em;font-size:14px;margin-bottom:5px}
+.effect-box p{margin:0;color:#f1ebff;line-height:1.5;font-size:17px}
+.inspect-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.inspect-actions .btn{flex:1 1 160px}
+.inspect-hint{color:var(--muted);font-weight:600;font-size:13.5px;text-align:center;margin-top:10px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .btn{
   border:1px solid var(--line);background:#2a1650;color:var(--ink);border-radius:12px;
@@ -236,7 +260,10 @@ button.pile{min-height:44px}
 .rules li{margin:6px 0}
 .choice-list{display:grid;gap:8px;margin-top:14px}
 .gy-list{text-align:left;max-height:46vh;overflow-y:auto;display:grid;gap:6px;margin-top:10px}
-.gy-list div{background:rgba(139,92,246,.14);border-radius:9px;padding:8px 11px;font-weight:600}
+.gy-list .deck-row{background:rgba(139,92,246,.14);border:1px solid transparent;border-radius:9px;padding:8px 11px;font-weight:600;display:block;width:100%;text-align:left;min-height:44px}
+.gy-list .deck-row:active{border-color:var(--gold)}
+.gy-list .deck-row .rowtop{display:flex;justify-content:space-between;gap:10px}
+.gy-list .deck-row b{color:var(--gold2);white-space:nowrap}
 /* ---------- online / montador de deck ---------- */
 .netbar{display:none;align-items:center;gap:9px;background:linear-gradient(90deg,rgba(20,83,45,.55),rgba(18,7,38,.92));border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;font-weight:700}
 .netbar.show{display:flex}
@@ -307,10 +334,9 @@ button.pile{min-height:44px}
 
   <section class="duelist" id="myBar" style="margin-top:10px"></section>
 
-  <div class="hand-title"><h2>Sua mão</h2><span id="handHint">Toque numa carta para ver as opções</span></div>
+  <div class="hand-title"><h2>Sua mão</h2><span id="handHint">Toque numa carta para ver o efeito e as opções</span></div>
   <section class="hand" id="hand"></section>
 
-  <section class="detail" id="detail"></section>
 
   <div class="control-row" id="controls"></div>
 
@@ -447,6 +473,7 @@ button.pile{min-height:44px}
 </div>
 
 <div class="overlay" id="modalOverlay"><div class="sheet" id="modalSheet"></div></div>
+<div class="overlay inspect-overlay" id="inspectOverlay"><div class="sheet inspect-sheet" id="inspectSheet" role="dialog" aria-modal="true" aria-label="Detalhes da carta"></div></div>
 
 <script>
 "use strict";
@@ -638,12 +665,16 @@ function rebuildLog(){
 
 /* ============ render ============ */
 function stars(c){if(!c.lv)return c.type==="trap"?"Armadilha":(c.kind.indexOf("Equip")>=0?"Equipamento":"Magia");var s="";for(var i=0;i<c.lv;i++)s+="★";return s}
-function cardHTML(owner,i,zoneType){
-  var c=cardOf(i), cls="card";
+function cardClass(c,key){
+  var cls="card";
   if(c.type==="spell")cls+=" spell"; else if(c.type==="trap")cls+=" trap";
   else if(c.kind==="Fusão")cls+=" fusion"; else if(c.kind==="Xyz")cls+=" xyz";
   else if(c.kind==="Sincro")cls+=" synchro"; else if(c.kind==="Link")cls+=" link";
-  else if(i.key==="slifer")cls+=" divine"; else if(c.kind==="Efeito")cls+=" effect";
+  else if(key==="slifer")cls+=" divine"; else if(c.kind==="Efeito")cls+=" effect";
+  return cls;
+}
+function cardHTML(owner,i,zoneType){
+  var c=cardOf(i), cls=cardClass(c,i.key);
   if(i.faceDown)cls+=" facedown";
   if(i.pos==="def"&&zoneType==="monster")cls+=" defense";
   if(i.attacked&&owner===S.turn&&zoneType==="monster")cls+=" spent";
@@ -692,7 +723,7 @@ function barHTML(i){
     +'<div class="who"><div class="name">'+esc(p.name)+(S.turn===i?" ⚔":"")+(i===MY?" (você)":"")+'</div>'
     +'<div class="sub">'+sub+'</div></div>'
     +'<div class="piles">'
-    +'<div class="pile"><b>'+p.deck.length+'</b><span>DECK</span></div>'
+    +'<button type="button" class="pile" data-deck="'+i+'" aria-label="Ver cartas do deck"><b>'+p.deck.length+'</b><span>DECK</span></button>'
     +'<button type="button" class="pile" data-extra="'+i+'"><b>'+p.extra.length+'</b><span>EXTRA</span></button>'
     +'<button type="button" class="pile" data-gy="'+i+'"><b>'+p.gy.length+'</b><span>CEMIT.</span></button>'
     +'</div>'
@@ -720,7 +751,7 @@ function render(){
     : S.turn!==MY ? (MODE==="online"?"Aguardando "+P(OPP()).name+" jogar…":"Turno do rival")
     : S.targeting ? S.targeting.hint
     : S.phase==="battle" ? "Toque num monstro seu para atacar"
-    : "Toque numa carta para ver as opções";
+    : "Toque numa carta para ver o efeito e as opções";
   renderDetail();renderControls();
   if(MODE==="online"&&NET.gameStarted&&NET.dirty&&!NET.applying)scheduleSync();
 }
@@ -765,90 +796,165 @@ function renderControls(){
   }
   c.innerHTML=html;
 }
+
+/* ============ painel da carta: carta grande + efeito + ações ============ */
+var inspectMode=null, inspectKey=null;
+function bigCardHTML(c,key,owner,inst){
+  var stats;
+  if(c.type==="monster"){
+    var a=inst?effAtk(owner,inst):(key==="slifer"?"?":c.atk);
+    var d=inst?effDef(owner,inst):(key==="slifer"?"?":c.def);
+    stats='<span class="lab">ATK</span><span class="lab">DEF</span><span>'+a+'</span><span>'+d+'</span>';
+  }else stats="<span>"+esc(c.type==="trap"?"ARMADILHA":(c.kind.indexOf("Equip")>=0?"EQUIPAMENTO":"MAGIA"))+"</span>";
+  return '<div class="'+cardClass(c,key)+' big" aria-hidden="true">'
+    +'<span class="cname">'+esc(c.name)+'</span>'
+    +'<span class="stars">'+esc(stars(c))+'</span>'
+    +'<span class="art art-'+esc(c.attr)+'">'+esc(c.glyph)+'</span>'
+    +'<span class="cstats">'+stats+'</span></div>';
+}
+function inspectHTML(c,key,owner,inst,actionsHTML){
+  var meta;
+  if(c.type==="monster"){
+    var lvl=(c.kind==="Xyz"?"Rank ":c.kind==="Link"?"Link ":"Nível ")+c.lv;
+    var a=inst?effAtk(owner,inst):(key==="slifer"?"1000 × cartas na mão":c.atk);
+    var d=inst?effDef(owner,inst):(key==="slifer"?"1000 × cartas na mão":c.def);
+    meta=lvl+" · "+(c.race||"Monstro")+" · "+c.kind+" · ATK "+a+" / DEF "+d;
+  }else meta=c.kind+(c.en&&c.en!==c.name?" · "+c.en:"");
+  var where="";
+  if(inst&&S){
+    var f=findInst(inst.uid);
+    if(f){
+      var zoneName={hand:"Na sua mão",monsters:"Em campo",spells:"Em campo",gy:"No Cemitério"}[f.zone]||"";
+      if(f.owner!==MY)zoneName=zoneName.replace("sua","do rival")+(f.zone==="hand"?"":" de "+P(f.owner).name);
+      where=zoneName+(inst.faceDown?" · baixada virada para baixo":(f.zone==="monsters"?" · posição de "+(inst.pos==="atk"?"Ataque":"Defesa"):""));
+    }
+  }
+  var label=(c.type==="monster"&&c.kind==="Normal")?"SEM EFEITO · MONSTRO NORMAL":"O QUE ELA FAZ";
+  return '<div class="inspect-top">'+bigCardHTML(c,key,owner,inst)
+    +'<div class="inspect-info"><h3>'+esc(c.name)+'</h3><div class="meta">'+esc(meta)+'</div>'
+    +(where?'<div class="where">'+esc(where)+'</div>':"")
+    +'<div class="effect-box"><div class="fxlabel">'+label+'</div><p>'+esc(c.desc||"Sem descrição.")+'</p></div>'
+    +'</div></div>'
+    +'<div class="inspect-actions">'+actionsHTML+'</div>'
+    +'<div class="inspect-hint">Toque fora do painel ou em Fechar para voltar ao duelo.</div>';
+}
+function openInspectKey(key){
+  var c=CARDS[key]||(typeof lastSearchDefs!=="undefined"&&lastSearchDefs[key])||(typeof builder!=="undefined"&&builder.defs&&builder.defs[key]);
+  if(!c)return;
+  inspectMode="list";inspectKey=key;
+  $("inspectSheet").innerHTML=inspectHTML(c,key,MY,null,'<button class="btn primary" data-inspect-close="1">Fechar</button>');
+  $("inspectOverlay").classList.add("show");
+  maybeFetchDesc(key);
+}
+function closeInspect(){
+  var wasDuel=inspectMode==="duel";
+  inspectMode=null;inspectKey=null;
+  $("inspectOverlay").classList.remove("show");
+  if(wasDuel&&S&&S.selected){S.selected=null;render()}
+}
+function maybeFetchDesc(key){
+  var c=CARDS[key];
+  if(!c||!c.custom||!c.apiId||c._descFetched)return;
+  if(!/^Carta importada/.test(c.desc||""))return;
+  c._descFetched=1;
+  fetchJson("https://db.ygoprodeck.com/api/v7/cardinfo.php?id="+c.apiId).then(function(data){
+    if(data&&Array.isArray(data.data)&&data.data[0]){
+      var r=defFromApi(data.data[0]);
+      c.desc=r.def.desc;
+      if(CUSTOM_DEFS[key])CUSTOM_DEFS[key].desc=c.desc;
+      if(inspectKey===key&&$("inspectOverlay").classList.contains("show")){
+        if(inspectMode==="duel"&&S&&S.selected)renderDetail();
+        else if(inspectMode==="list")openInspectKey(key);
+      }
+    }
+  }).catch(function(){});
+}
 function renderDetail(){
-  var d=$("detail");
-  if(!S.selected){d.className="detail";d.innerHTML="";return}
+  if(!S.selected){
+    if(inspectMode==="duel"){$("inspectOverlay").classList.remove("show");inspectMode=null;inspectKey=null}
+    return;
+  }
   var f=findInst(S.selected.uid);
-  if(!f){S.selected=null;d.className="detail";d.innerHTML="";return}
+  if(!f){S.selected=null;if(inspectMode==="duel"){$("inspectOverlay").classList.remove("show");inspectMode=null;inspectKey=null}return}
   var i=f.inst,c=cardOf(i);
-  if(i.faceDown&&f.owner===OPP()){d.className="detail";d.innerHTML="";return}
-  var meta=c.type==="monster"
-    ?"Nível "+c.lv+" · "+c.race+" · "+c.kind+" · ATK "+effAtk(f.owner,i)+" / DEF "+effDef(f.owner,i)
-    :c.kind+" · "+(c.en||"");
-  var html='<h3>'+esc(c.name)+'</h3><div class="meta">'+esc(meta)+'</div><p>'+esc(c.desc)+'</p><div class="actions">';
+  if(i.faceDown&&f.owner===OPP()){$("inspectOverlay").classList.remove("show");inspectMode=null;inspectKey=null;return}
+  var actions="";
   if(canAct()&&(S.phase==="main1"||S.phase==="main2")&&f.owner===MY){
     if(f.zone==="hand"&&c.type==="monster"){
       var need=tributeNeeded(c), mine=monstersOf(MY);
       var cyber=c.key==="cyberDragon"&&mine.length===0&&monstersOf(OPP()).length>0;
-      if(cyber)html+='<button class="btn primary" data-act="specialSummon">Invocação Especial (sem tributo)</button>';
+      if(cyber)actions+='<button class="btn primary" data-act="specialSummon">Invocação Especial (sem tributo)</button>';
       if(c.key==="apprentice"&&emptyZone(P(MY).monsters)>=0&&P(MY).hand.length>1)
-        html+='<button class="btn primary" data-act="apprenticeSummon">Invocação Especial (descartar 1 carta) + buscar Mago Negro</button>';
+        actions+='<button class="btn primary" data-act="apprenticeSummon">Invocação Especial (descartar 1 carta) + buscar Mago Negro</button>';
       if(c.key==="illusionMagician"&&emptyZone(P(MY).monsters)>=0&&(mine.some(function(m){return m.key==="darkMagician"})||P(MY).gy.some(function(g){var t=cardOf(g).type;return t==="spell"||t==="trap"})))
-        html+='<button class="btn primary" data-act="specialSummon">Invocação Especial (efeito da Ilusão Negra)</button>';
-      if(S.cannotNormalSummon)html+='<button class="btn" disabled>Fusão dos Olhos Vermelhos: sem Invocação Normal neste turno</button>';
-      else if(S.normalSummonUsed)html+='<button class="btn" disabled>Invocação Normal já usada neste turno</button>';
-      else if(mine.length<need)html+='<button class="btn" disabled>Precisa de '+need+' tributo(s) — você tem '+mine.length+' monstro(s)</button>';
+        actions+='<button class="btn primary" data-act="specialSummon">Invocação Especial (efeito da Ilusão Negra)</button>';
+      if(S.cannotNormalSummon)actions+='<button class="btn" disabled>Fusão dos Olhos Vermelhos: sem Invocação Normal neste turno</button>';
+      else if(S.normalSummonUsed)actions+='<button class="btn" disabled>Invocação Normal já usada neste turno</button>';
+      else if(mine.length<need)actions+='<button class="btn" disabled>Precisa de '+need+' tributo(s) — você tem '+mine.length+' monstro(s)</button>';
       else{
         var trib=pickTributes(MY,need);
         var tname=need?" (tributando "+trib.map(function(t){return esc(cardOf(t).name)}).join(" + ")+")":"";
-        html+='<button class="btn primary" data-act="summonAtk">Invocar em Ataque'+tname+'</button>';
-        html+='<button class="btn" data-act="summonDef">Baixar em Defesa'+tname+'</button>';
+        actions+='<button class="btn primary" data-act="summonAtk">Invocar em Ataque'+tname+'</button>';
+        actions+='<button class="btn" data-act="summonDef">Baixar em Defesa'+tname+'</button>';
       }
     }
     if(f.zone==="hand"&&c.type==="spell"){
       var chk=spellUsable(MY,i);
-      html+='<button class="btn primary" data-act="activateSpell" '+(chk.ok?"":"disabled")+'>Ativar Magia</button>';
-      if(!chk.ok)html+='<span style="align-self:center;color:var(--muted);font-weight:600">'+esc(chk.why)+'</span>';
-      if(emptyZone(P(MY).spells)>=0)html+='<button class="btn" data-act="setSpell">Baixar virada</button>';
+      actions+='<button class="btn primary" data-act="activateSpell" '+(chk.ok?"":"disabled")+'>Ativar Magia</button>';
+      if(!chk.ok)actions+='<span style="align-self:center;color:var(--muted);font-weight:600">'+esc(chk.why)+'</span>';
+      if(emptyZone(P(MY).spells)>=0)actions+='<button class="btn" data-act="setSpell">Baixar virada</button>';
     }
     if(f.zone==="hand"&&c.type==="trap"){
-      if(emptyZone(P(MY).spells)>=0)html+='<button class="btn primary" data-act="setTrap">Baixar Armadilha</button>';
-      else html+='<button class="btn" disabled>Sem zona de Magia/Armadilha livre</button>';
+      if(emptyZone(P(MY).spells)>=0)actions+='<button class="btn primary" data-act="setTrap">Baixar Armadilha</button>';
+      else actions+='<button class="btn" disabled>Sem zona de Magia/Armadilha livre</button>';
     }
     if(f.zone==="monsters"){
       if(i.faceDown){
-        if(i.summonedSeq<S.seq)html+='<button class="btn primary" data-act="flipSummon">Virar para Ataque</button>';
-        else html+='<button class="btn" disabled>Baixado neste turno — vire no próximo</button>';
+        if(i.summonedSeq<S.seq)actions+='<button class="btn primary" data-act="flipSummon">Virar para Ataque</button>';
+        else actions+='<button class="btn" disabled>Baixado neste turno — vire no próximo</button>';
       }else{
         if(i.summonedSeq<S.seq&&i.changedSeq<S.seq)
-          html+='<button class="btn" data-act="changePos">Mudar para '+(i.pos==="atk"?"Defesa":"Ataque")+'</button>';
+          actions+='<button class="btn" data-act="changePos">Mudar para '+(i.pos==="atk"?"Defesa":"Ataque")+'</button>';
         if(i.key==="timeWizard"&&i.effectUsedSeq<S.seq)
-          html+='<button class="btn danger" data-act="timeWizard">🕰 Efeito: jogar moeda</button>';
+          actions+='<button class="btn danger" data-act="timeWizard">🕰 Efeito: jogar moeda</button>';
         if(i.key==="robe"&&P(MY).hand.some(function(h){var t=cardOf(h).type;return t==="spell"||t==="trap"})&&(P(MY).deck.some(function(d){return d.key==="darkMagician"})||P(MY).hand.some(function(h){return h.key==="darkMagician"})))
-          html+='<button class="btn primary" data-act="robeEffect">Efeito: tributar + descartar Magia/Armadilha → Mago Negro</button>';
+          actions+='<button class="btn primary" data-act="robeEffect">Efeito: tributar + descartar Magia/Armadilha → Mago Negro</button>';
         if(i.key==="chocolate"&&i.effectUsedSeq<S.seq&&P(MY).hand.some(function(h){return cardOf(h).type==="monster"}))
-          html+='<button class="btn primary" data-act="chocolateEffect">Efeito: descartar 1 monstro e comprar 1</button>';
+          actions+='<button class="btn primary" data-act="chocolateEffect">Efeito: descartar 1 monstro e comprar 1</button>';
         if(i.key==="lemon"&&i.effectUsedSeq<S.seq&&monstersOf(OPP()).some(function(m){return !m.faceDown}))
-          html+='<button class="btn primary" data-act="lemonEffect">Efeito: metade do ATK do monstro mais forte do rival</button>';
+          actions+='<button class="btn primary" data-act="lemonEffect">Efeito: metade do ATK do monstro mais forte do rival</button>';
         if(i.key==="dragoon"&&i.effectUsedSeq<S.seq&&monstersOf(OPP()).length)
-          html+='<button class="btn danger" data-act="dragoonEffect">Efeito: destruir 1 monstro do rival + dano igual ao ATK</button>';
+          actions+='<button class="btn danger" data-act="dragoonEffect">Efeito: destruir 1 monstro do rival + dano igual ao ATK</button>';
       }
     }
     if(f.zone==="spells"&&i.faceDown&&c.type==="spell"){
       var chk2=spellUsable(MY,i);
-      html+='<button class="btn primary" data-act="activateSetSpell" '+(chk2.ok?"":"disabled")+'>Ativar Magia baixada</button>';
-      if(!chk2.ok)html+='<span style="align-self:center;color:var(--muted);font-weight:600">'+esc(chk2.why)+'</span>';
+      actions+='<button class="btn primary" data-act="activateSetSpell" '+(chk2.ok?"":"disabled")+'>Ativar Magia baixada</button>';
+      if(!chk2.ok)actions+='<span style="align-self:center;color:var(--muted);font-weight:600">'+esc(chk2.why)+'</span>';
     }
     if(f.zone==="spells"&&i.faceDown&&c.type==="trap"){
       if(["navigation","finalGeas","callOfHaunted","compulsory"].indexOf(i.key)>=0||cardOf(i).custom){
         var tchk=trapUsable(MY,i);
-        html+='<button class="btn primary" data-act="activateTrap" '+(tchk.ok?"":"disabled")+'>Ativar '+esc(c.name)+'</button>';
-        if(!tchk.ok)html+='<span style="align-self:center;color:var(--muted);font-weight:600">'+esc(tchk.why)+'</span>';
-      }else html+='<span style="align-self:center;color:var(--purple2);font-weight:700">Armadilha pronta — ativa sozinha quando o rival atacar/invocar.</span>';
+        actions+='<button class="btn primary" data-act="activateTrap" '+(tchk.ok?"":"disabled")+'>Ativar '+esc(c.name)+'</button>';
+        if(!tchk.ok)actions+='<span style="align-self:center;color:var(--muted);font-weight:600">'+esc(tchk.why)+'</span>';
+      }else actions+='<span style="align-self:center;color:var(--purple2);font-weight:700">Armadilha pronta — ativa sozinha quando o rival atacar/invocar.</span>';
     }
   }
   if(canAct()&&S.phase==="battle"&&f.owner===MY&&f.zone==="monsters"&&!i.faceDown){
-    if(i.pos!=="atk")html+='<span style="align-self:center;color:var(--muted);font-weight:600">Em Defesa não ataca. Mude a posição na Main Phase.</span>';
-    else if(i.attacked)html+='<span style="align-self:center;color:var(--muted);font-weight:600">Já atacou neste turno.</span>';
-    else html+='<button class="btn danger" data-act="declareAttack">⚔ Declarar ataque</button>';
+    if(i.pos!=="atk")actions+='<span style="align-self:center;color:var(--muted);font-weight:600">Em Defesa não ataca. Mude a posição na Main Phase.</span>';
+    else if(i.attacked)actions+='<span style="align-self:center;color:var(--muted);font-weight:600">Já atacou neste turno.</span>';
+    else actions+='<button class="btn danger" data-act="declareAttack">⚔ Declarar ataque</button>';
   }
   if(i.key==="reborn"&&f.owner===MY&&f.zone==="hand"&&canAct()&&(S.phase==="main1"||S.phase==="main2")){
     P(MY).gy.filter(function(g){return cardOf(g).type==="monster"}).forEach(function(g){
-      html+='<button class="btn small" data-act="rebornPick" data-uid="'+esc(g.uid)+'">Reviver: '+esc(cardOf(g).name)+' ('+cardOf(g).atk+')</button>';
+      actions+='<button class="btn small" data-act="rebornPick" data-uid="'+esc(g.uid)+'">Reviver: '+esc(cardOf(g).name)+' ('+cardOf(g).atk+')</button>';
     });
   }
-  html+='<button class="btn small" data-act="close">Fechar</button></div>';
-  d.className="detail show";d.innerHTML=html;
+  actions+='<button class="btn small" data-inspect-close="1">Fechar</button>';
+  inspectMode="duel";inspectKey=i.key;
+  $("inspectSheet").innerHTML=inspectHTML(c,i.key,f.owner,i,actions);
+  $("inspectOverlay").classList.add("show");
+  maybeFetchDesc(i.key);
 }
 function pickTributes(owner,need){
   if(!need)return[];
@@ -1999,9 +2105,10 @@ async function finishAiTurn(){
 async function humanAction(act,btn){
   if(!S.selected&&act!=="close")return;
   var f=S.selected?findInst(S.selected.uid):null;
-  if(act==="close"){S.selected=null;render();return}
+  if(act==="close"){closeInspect();return}
   if(!f)return;
   var i=f.inst;
+  S.selected=null;inspectMode=null;inspectKey=null;$("inspectOverlay").classList.remove("show");
   S.busy=true;render();
   try{
     if(act==="summonAtk"||act==="summonDef"){
@@ -2115,7 +2222,16 @@ async function humanAction(act,btn){
     render();
   }
 }
+var suppressClickUntil=0;
 document.addEventListener("click",async function(ev){
+  if(Date.now()<suppressClickUntil)return;
+  var inspClose=ev.target.closest("[data-inspect-close]");
+  if(inspClose){closeInspect();return}
+  if(ev.target.id==="inspectOverlay"){closeInspect();return}
+  var inspKey=ev.target.closest("[data-inspect-key]");
+  if(inspKey){openInspectKey(inspKey.dataset.inspectKey);return}
+  var deckPile=ev.target.closest("[data-deck]");
+  if(deckPile&&S){showDeckPile(Number(deckPile.dataset.deck));return}
   var modalBtn=ev.target.closest("[data-modal]");
   if(modalBtn){
     if(modalBtn.dataset.modal==="rematch"){hideModal();if(MODE==="online")requestRematch();else startDuel()}
@@ -2150,8 +2266,8 @@ document.addEventListener("click",async function(ev){
   var gyBtn=ev.target.closest("[data-gy]");
   if(gyBtn&&S){
     var pi=Number(gyBtn.dataset.gy);
-    showModal("<h2>Cemitério de "+esc(P(pi).name)+"</h2>"
-      +(P(pi).gy.length?'<div class="gy-list">'+P(pi).gy.map(function(g){return"<div>"+esc(cardOf(g).name)+"</div>"}).join("")+"</div>"
+    showModal("<h2>Cemitério de "+esc(P(pi).name)+"</h2><p>Toque numa carta para ver o efeito dela em tamanho grande.</p>"
+      +(P(pi).gy.length?'<div class="gy-list">'+P(pi).gy.map(function(g){return cardRowHTML(g.key)}).join("")+"</div>"
         :"<p>Nenhuma carta aqui ainda.</p>")
       +'<button class="btn primary" data-modal="close">Fechar</button>');
     return;
@@ -2185,7 +2301,7 @@ document.addEventListener("click",async function(ev){
     return;
   }
   var actBtn=ev.target.closest("[data-act]");
-  if(actBtn&&canAct()){humanAction(actBtn.dataset.act,actBtn);return}
+  if(actBtn&&(canAct()||actBtn.dataset.act==="close")){humanAction(actBtn.dataset.act,actBtn);return}
   var direct=ev.target.closest("[data-direct]");
   if(direct&&S&&S.targeting&&S.targeting.mode==="attack"&&canAct()){
     var atkF=findInst(S.attackerUid);
@@ -2216,7 +2332,6 @@ document.addEventListener("click",async function(ev){
     S.selected={uid:f.inst.uid};
     beep(500,.06);
     render();
-    $("detail").scrollIntoView({behavior:"smooth",block:"nearest"});
   }
 });
 
@@ -2237,20 +2352,36 @@ function showChoice(title,text,options){
     sheet.addEventListener("click",handler);
   });
 }
-function deckListHTML(){
-  function row(k){
-    var c=CARDS[k];
-    var info=c.type==="monster"?("Nv "+c.lv+" · "+(k==="slifer"?"ATK ?":c.atk+"/"+c.def)):c.kind;
-    return "<div><span>"+esc(c.glyph)+" "+esc(c.name)+"</span><b>"+esc(info)+"</b></div>";
+function cardRowHTML(key,count){
+  var c=CARDS[key];if(!c)return"";
+  var info=c.type==="monster"?("Nv "+c.lv+" · "+(key==="slifer"?"ATK ?":c.atk+"/"+c.def)):c.kind;
+  return '<button type="button" class="deck-row" data-inspect-key="'+esc(key)+'">'
+    +'<span class="rowtop"><span>'+esc(c.glyph)+" "+esc(c.name)+(count&&count>1?" ×"+count:"")+'</span><b>'+esc(info)+'</b></span>'
+    +'<span class="fx">'+esc(c.desc||"")+'</span></button>';
+}
+function showDeckPile(owner){
+  if(owner!==MY){
+    showModal("<h2>Deck de "+esc(P(owner).name)+"</h2><p>"+P(owner).deck.length+" cartas restantes. As cartas do deck do rival ficam ocultas — só a quantidade aparece.</p>"
+      +'<button class="btn primary" data-modal="close">Fechar</button>');
+    return;
   }
+  var counts={},order=[];
+  P(MY).deck.forEach(function(d){if(!counts[d.key])order.push(d.key);counts[d.key]=(counts[d.key]||0)+1});
+  showModal("<h2>Seu deck · "+P(MY).deck.length+" cartas restantes</h2>"
+    +"<p>Lista do que ainda está no seu deck (a ordem das compras continua oculta). Toque numa carta para ver o efeito dela.</p>"
+    +(order.length?'<div class="deck-list">'+order.map(function(k){return cardRowHTML(k,counts[k])}).join("")+"</div>"
+      :"<p>Deck vazio.</p>")
+    +'<button class="btn primary" data-modal="close">Fechar</button>');
+}
+function deckListHTML(){
   var counts={};PLAYER_DECK.forEach(function(k){counts[k]=(counts[k]||0)+1});
   var seen={};
   var main=PLAYER_DECK.filter(function(k){if(seen[k])return false;seen[k]=1;return true})
-    .map(function(k){return row(k).replace("</span>","</span>"+(counts[k]>1?" ×"+counts[k]:""))}).join("");
+    .map(function(k){return cardRowHTML(k,counts[k])}).join("");
   return '<h2>Seu deck de Mago Negro</h2>'
-    +'<p>Habilidade: <strong>✦ Sacar o Destino: Magia Negra</strong> — 1× por duelo, pegue 1 carta de Magia Negra do Deck.</p>'
+    +'<p>Habilidade: <strong>✦ Sacar o Destino: Magia Negra</strong> — 1× por duelo, pegue 1 carta de Magia Negra do Deck. Toque numa carta para ver o efeito dela em tamanho grande.</p>'
     +'<div class="deck-list"><h3>Deck Principal · 30 cartas</h3>'+main
-    +'<h3>Deck Adicional (Extra) · 6 cartas</h3>'+EXTRA_DECK.map(row).join("")+'</div>'
+    +'<h3>Deck Adicional (Extra) · 6 cartas</h3>'+EXTRA_DECK.map(function(k){return cardRowHTML(k)}).join("")+'</div>'
     +'<p style="font-size:13.5px;color:var(--muted)">Lista montada dos seus prints do Duel Links. Efeitos simplificados para o app; fusões pedem Mago Negro + parceiro, e o Mago de Ébano pede 2 Magos de Nível 7 em campo.</p>'
     +'<button class="btn primary" data-modal="close">Fechar</button>';
 }
@@ -2283,10 +2414,7 @@ function showExtra(owner){
   if(owner===undefined)owner=MY;
   var mine=owner===MY;
   showModal('<h2>Extra Deck de '+esc(P(owner).name)+' · '+P(owner).extra.length+' cartas</h2>'
-    +(P(owner).extra.length?'<div class="deck-list">'+P(owner).extra.map(function(e){
-        var c=cardOf(e);
-        return "<div><span>"+esc(c.glyph)+" "+esc(c.name)+"</span><b>"+esc(c.kind)+" · Nv "+c.lv+" · "+c.atk+"/"+c.def+"</b></div>";
-      }).join("")+"</div>"
+    +(P(owner).extra.length?'<div class="deck-list">'+P(owner).extra.map(function(e){return cardRowHTML(e.key)}).join("")+"</div>"
       :"<p>Extra Deck vazio"+(mine?" — tudo já foi Invocado ou o deck não tem Extra.":".")+"</p>")
     +'<p>Fusões entram com <strong>Polimerização</strong>, <strong>Segredos da Magia Negra</strong>, <strong>Fusão Magicalizada</strong> ou <strong>Fusão dos Olhos Vermelhos</strong>. Xyz pede 2 monstros do mesmo Nível do Rank; Sincro pede Regulador + parceiro somando o Nível; Link pede monstros em campo.</p>'
     +(mine?P(MY).extra.filter(function(e){return ["Xyz","Sincro","Link"].indexOf(cardOf(e).kind)>=0}).map(function(e){
@@ -2302,6 +2430,7 @@ function showRules(){
     +'<li><strong>Objetivo:</strong> zerar os 4000 LP do rival (ou fazer o Deck dele acabar).</li>'
     +'<li><strong>Formato rápido:</strong> mão de 4 cartas, 3 zonas de monstro e 3 de Magia/Armadilha. Quem começa não compra nem ataca no 1º turno.</li>'
     +'<li><strong>Fases:</strong> Compra → Standby → Main 1 → Battle → Main 2 → End. Use os botões para avançar.</li>'
+    +'<li><strong>Ver o efeito:</strong> toque (ou segure) em qualquer carta — na mão, no campo, no Deck, no Cemitério ou no Extra — para abrir a carta grande com tipo, nível, ATK/DEF, o que ela faz e as ações disponíveis.</li>'
     +'<li><strong>Invocar:</strong> 1 Invocação Normal por turno. Nível 5–6 pede 1 tributo; nível 7+ pede 2 (o app tributa seus monstros mais fracos e avisa antes).</li>'
     +'<li><strong>Atacar:</strong> na Battle Phase, toque no seu monstro em Ataque e depois no alvo. Sem monstros do rival = ataque direto nos LP.</li>'
     +'<li><strong>Batalha:</strong> ATK maior destrói o menor e a diferença vira dano. Contra Defesa, só destrói se ATK &gt; DEF; se ATK &lt; DEF, você leva a diferença.</li>'
@@ -2336,7 +2465,7 @@ function sanitizeDef(def){
     lv:num(def.lv,12),atk:num(def.atk,10000),def:num(def.def,10000),attr:attr,
     race:str(def.race||"",40),glyph:str(def.glyph||"✦",4),tuner:!!def.tuner,
     custom:true,apiId:num(def.apiId,999999999),
-    desc:str(def.desc||"Carta importada. Arte desenhada no app.",400)};
+    desc:str(def.desc||"Carta importada. Arte desenhada no app.",800)};
 }
 function registerDef(rawDef){
   var def=sanitizeDef(rawDef);
@@ -2410,6 +2539,23 @@ function getSelectedDeck(){
   return presetDeck(kind);
 }
 function isExtraDef(def){return def&&["Fusão","Xyz","Sincro","Link"].indexOf(def.kind)>=0}
+function summarizeApiDesc(api,type,kind){
+  var raw=String(api.desc||"").replace(/\s+/g," ").trim();
+  if(!raw){
+    return "Carta importada da API YGOPRODeck (nome, nível e ATK/DEF oficiais; arte desenhada no app). "
+      +(type==="monster"?"Pode ser Invocada normalmente pelas regras do app."
+        :"Efeito específico não automatizado: ao ativar, o app pede a resolução manual e registra no duelo.");
+  }
+  var cut=raw.slice(0,300);
+  if(raw.length>300){
+    var dot=cut.lastIndexOf(". ");
+    if(dot>120)cut=cut.slice(0,dot+1);
+    else cut=cut.replace(/\s+\S*$/,"")+"…";
+  }
+  var normal=(type==="monster"&&kind==="Normal");
+  return (normal?"Descrição (resumo da API): ":"Efeito (resumo da API, texto original em inglês): ")+cut
+    +(normal?"":" No app: esse efeito específico não é automatizado — ao usar a carta, vira resolução manual anunciada no registro do duelo.");
+}
 function defFromApi(api){
   var known=EN_MAP[normName(api.name)];
   if(known)return{key:known,def:CARDS[known]};
@@ -2443,9 +2589,7 @@ function defFromApi(api){
     attr:attr,race:raceMap[api.race]||api.race||"",glyph:glyphs[attr]||"✦",
     tuner:!!(api.typeline&&api.typeline.indexOf("Tuner")>=0),
     custom:true,apiId:api.id,
-    desc:"Carta importada da API YGOPRODeck (nome, nível e ATK/DEF oficiais; arte desenhada no app). "
-      +(type==="monster"?"Pode ser Invocada normalmente pelas regras do app."
-        :"Efeito específico não automatizado: ao ativar, o app pede a resolução manual e registra no duelo.")
+    desc:summarizeApiDesc(api,type,kind)
   };
   return{key:def.key,def:def};
 }
@@ -2479,8 +2623,8 @@ function renderBuilder(){
     Object.keys(seen).forEach(function(k){
       var c=CARDS[k];if(!c)return;
       var info=c.type==="monster"?("Nv "+c.lv+" · "+c.atk+"/"+c.def+" · "+c.kind):c.kind;
-      out.push('<div class="builder-row"><div class="info"><b>'+esc(c.glyph)+" "+esc(c.name)+'</b><span>'
-        +(section==="extra"?"Extra · ":"")+esc(info)+'</span></div>'
+      out.push('<div class="builder-row"><button type="button" class="info info-btn" data-inspect-key="'+esc(k)+'"><b>'+esc(c.glyph)+" "+esc(c.name)+'</b><span>'
+        +(section==="extra"?"Extra · ":"")+esc(info)+'</span><span class="fx">'+esc(c.desc||"")+'</span></button>'
         +'<button class="mini-btn" data-builder-dec="'+esc(k)+'" aria-label="Remover uma cópia">−</button>'
         +'<strong>×'+seen[k]+'</strong>'
         +'<button class="mini-btn" data-builder-inc="'+esc(k)+'" aria-label="Adicionar uma cópia">+</button></div>');
@@ -2564,12 +2708,12 @@ async function searchCards(){
     status.className="status-line err";
     return;
   }
-  status.textContent=order.length+" carta(s) encontrada(s). Toque em Adicionar.";
+  status.textContent=order.length+" carta(s) encontrada(s). Toque na carta para ver o efeito, ou em Adicionar.";
   status.className="status-line ok";
   results.innerHTML=order.slice(0,20).map(function(k){
     var c=found[k];
     var info=c.type==="monster"?("Nv "+c.lv+" · ATK "+c.atk+" / DEF "+c.def+" · "+c.kind+(isExtraDef(c)?" · vai pro Extra":"")):c.kind;
-    return '<div class="result-row"><div class="info"><b>'+esc(c.glyph)+" "+esc(c.name)+'</b><span>'+esc(info)+'</span></div>'
+    return '<div class="result-row"><button type="button" class="info info-btn" data-inspect-key="'+esc(k)+'"><b>'+esc(c.glyph)+" "+esc(c.name)+'</b><span>'+esc(info)+'</span><span class="fx">'+esc(c.desc||"")+'</span></button>'
       +'<button class="mini-btn add" data-search-add="'+k+'">Adicionar</button></div>';
   }).join("");
 }
@@ -3122,6 +3266,35 @@ function initOnlineUI(){
   setInterval(updateNetBar,3000);
 }
 
+
+/* segurar numa carta também abre o painel do efeito (útil ao escolher alvo) */
+(function(){
+  var timer=null,startX=0,startY=0;
+  function cancel(){if(timer){clearTimeout(timer);timer=null}}
+  document.addEventListener("pointerdown",function(ev){
+    var el=ev.target.closest("[data-card]");
+    if(!el||!S)return;
+    startX=ev.clientX;startY=ev.clientY;
+    cancel();
+    timer=setTimeout(function(){
+      timer=null;
+      var f=findInst(Number(el.dataset.card));
+      if(!f||(f.inst.faceDown&&f.owner===OPP()))return;
+      suppressClickUntil=Date.now()+700;
+      S.selected={uid:f.inst.uid};
+      beep(500,.06);
+      render();
+    },520);
+  });
+  document.addEventListener("pointermove",function(ev){
+    if(timer&&(Math.abs(ev.clientX-startX)>12||Math.abs(ev.clientY-startY)>12))cancel();
+  });
+  document.addEventListener("pointerup",cancel);
+  document.addEventListener("pointercancel",cancel);
+  document.addEventListener("contextmenu",function(ev){
+    if(ev.target.closest("[data-card]"))ev.preventDefault();
+  });
+})();
 
 /* ============ botões fixos ============ */
 $("startBtn").addEventListener("click",startDuel);
